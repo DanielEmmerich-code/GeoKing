@@ -1,16 +1,27 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import {
-  Image, Keyboard, Platform, Pressable, ScrollView, type ScrollViewInstance,
+  ActivityIndicator, Image, Keyboard, Platform, Pressable, ScrollView, type ScrollViewInstance,
   StyleSheet, Text, TextInput, type TextInputInstance, useWindowDimensions, View,
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthField } from './src/AuthField';
 import { Brand } from './src/Brand';
 import { Icon } from './src/Icon';
+import { HomeScreen } from './src/HomeScreen';
+import { QuizScreen } from './src/QuizScreen';
+import { startMission, type PathId } from './src/flags';
+import { useSession } from './src/useSession';
+import { localDay } from './src/progress';
+import { StatusPopup, type StatusKind } from './src/PlayerStatus';
 import { colors } from './src/theme';
 
-type Screen = 'login' | 'register' | 'start';
+const learningPaths = {
+  flags: { title: 'Flaggen', icon: 'flag', hint: 'Erkenne Länder an ihren Flaggen.' },
+} as const;
+
+type LearningPath = keyof typeof learningPaths;
+type Screen = 'login' | 'register' | 'start' | LearningPath;
 
 export default function App() {
   return (
@@ -23,15 +34,25 @@ export default function App() {
 
 function EntryScreen() {
   const [screen, setScreen] = useState<Screen>('login');
+  const { session, dispatch, ready, storageError } = useSession(screen !== 'login' && screen !== 'register');
+  const [popup, setPopup] = useState<StatusKind | null>(null);
+  const [continent, setContinent] = useState<PathId>('europe');
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const compact = width < 720;
   const register = screen === 'register';
+  const selectedPath = screen === 'login' || screen === 'register' || screen === 'start'
+    ? null
+    : learningPaths[screen];
   const scroll = useRef<ScrollViewInstance>(null);
   const email = useRef<TextInputInstance>(null);
   const password = useRef<TextInputInstance>(null);
   const confirmation = useRef<TextInputInstance>(null);
-  const enter = () => setScreen('start');
+  function enter() {
+    const date = new Date();
+    dispatch({ type: 'visit', now: date.getTime(), day: localDay(date) });
+    setScreen('start');
+  }
 
   function revealInput() {
     if (Platform.OS !== 'android' || !Keyboard.isVisible()) return;
@@ -44,6 +65,34 @@ function EntryScreen() {
     const listener = Keyboard.addListener('keyboardDidShow', revealInput);
     return () => listener.remove();
   }, []);
+
+  if (!ready) return <ActivityIndicator style={styles.page} color={colors.primary} />;
+  if (session.round || selectedPath) {
+    const showHearts = () => setPopup('hearts');
+    const start = (index: number) => session.hearts
+      ? dispatch(startMission(continent, index))
+      : showHearts();
+    return (
+      <>
+        {session.round ? (
+          <QuizScreen round={session.round} dispatch={dispatch} hearts={session.hearts}
+            onHearts={showHearts} onStart={start} />
+        ) : selectedPath && (
+          <HomeScreen
+            pathTitle={selectedPath.title}
+            onChangePath={() => setScreen('start')}
+            continent={continent}
+            onChangeContinent={setContinent}
+            onStart={start}
+            session={session}
+            onStatus={setPopup}
+            storageError={storageError}
+          />
+        )}
+        {popup && <StatusPopup kind={popup} session={session} onClose={() => setPopup(null)} />}
+      </>
+    );
+  }
 
   return (
     <View style={styles.page}>
@@ -72,7 +121,30 @@ function EntryScreen() {
           {screen === 'start' ? (
             <>
               <Text accessibilityRole="header" style={styles.title}>Willkommen bei GeoKing!</Text>
-              <Text style={styles.note}>In dieser Vorschau werden keine Konten angelegt oder Lernfortschritte gespeichert.</Text>
+              <Text style={styles.question}>Was möchtest du lernen?</Text>
+              <View style={styles.actions}>
+                {(Object.keys(learningPaths) as LearningPath[]).map(id => {
+                  const path = learningPaths[id];
+                  return (
+                    <Pressable
+                      key={id}
+                      accessibilityRole="button"
+                      onPress={() => setScreen(id)}
+                      style={({ pressed }) => [styles.path, pressed && styles.pathPressed]}
+                    >
+                      <Icon name={path.icon} color={colors.primary} />
+                      <View style={styles.pathCopy}>
+                        <Text style={styles.pathTitle}>{path.title}</Text>
+                        <Text style={styles.pathHint}>{path.hint}</Text>
+                      </View>
+                      <Icon name="arrow" color={colors.primary} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Text style={styles.note}>{storageError
+                ? 'Dein Fortschritt ist nur in dieser Sitzung verfügbar.'
+                : 'Dein Fortschritt wird auf diesem Gerät gespeichert. In der Vorschau teilen sich alle ein Lernprofil.'}</Text>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setScreen('login')}
@@ -181,6 +253,15 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 28, fontWeight: '700', textAlign: 'center', color: colors.text },
   fields: { gap: 16 },
+  question: { fontSize: 22, fontWeight: '600', textAlign: 'center', color: colors.text },
+  path: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, minHeight: 56,
+    borderRadius: 16, borderWidth: 1, borderColor: colors.outline,
+  },
+  pathPressed: { borderColor: colors.primary, backgroundColor: colors.background },
+  pathCopy: { flex: 1, gap: 4 },
+  pathTitle: { fontSize: 17, fontWeight: '600', color: colors.text },
+  pathHint: { fontSize: 15, color: colors.muted },
   actions: { gap: 12, marginTop: 4 },
   button: {
     flexDirection: 'row',

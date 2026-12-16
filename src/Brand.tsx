@@ -2,10 +2,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 import { colors } from './theme';
 
-export function Brand() {
+export function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <View style={styles.brand}>
-      <Svg width={52} height={56} viewBox="0 0 52 56" aria-hidden={true}>
+      <Svg width={compact ? 32 : 52} height={compact ? 35 : 56} viewBox="0 0 52 56" aria-hidden={true}>
         <Circle cx={24} cy={32} r={23} fill={colors.primary} />
         <Path
           fill="#36C895"
@@ -23,7 +23,7 @@ export function Brand() {
           <Path d="M23 15h22" stroke="#ED9700" strokeWidth={2} strokeLinecap="round" />
         </G>
       </Svg>
-      <Text style={styles.name}>Geo<Text style={styles.king}>King</Text></Text>
+      <Text style={[styles.name, compact && styles.compact]}>Geo<Text style={styles.king}>King</Text></Text>
     </View>
   );
 }
@@ -43,5 +43,6 @@ const styles = StyleSheet.create({
     letterSpacing: -1.5,
     paddingTop: 6,
   },
+  compact: { fontSize: 23, letterSpacing: -1, paddingTop: 2 },
   king: { color: colors.primary },
 });

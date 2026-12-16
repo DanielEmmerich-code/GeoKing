@@ -8,4 +8,25 @@ export const colors = {
   success: '#116B49',
   error: '#B42335',
   reward: '#FFBE0B',
+  flame: '#FF791E',
+  flameText: '#B74608',
+  heart: '#F34560',
+  heartText: '#C02243',
+  level: '#188ADD',
+  levelText: '#1169AC',
+  primarySoft: '#E8EDFF',
+  divider: '#DFE5F0',
+  primaryShadow: '#2A42BE',
+  medium: '#6741B9',
+  hard: '#953764',
+  asia: '#08685F',
+};
+
+export const pathColors = {
+  europe: { accent: colors.primary, shadow: colors.primaryShadow, ridge: '#819AFF', peak: '#3854D6' },
+  asia: { accent: colors.asia, shadow: '#064741', ridge: '#52B5A7', peak: '#18887F' },
+  africa: { accent: '#A3451F', shadow: '#762F17', ridge: '#F6AE62', peak: '#CD6334' },
+  northAmerica: { accent: '#185C91', shadow: '#113F6B', ridge: '#63BDE2', peak: '#287BAC' },
+  southAmerica: { accent: '#227043', shadow: '#114B34', ridge: '#81CF83', peak: '#39965B' },
+  oceania: { accent: '#006A81', shadow: '#07445B', ridge: '#65D8DA', peak: '#0A8DA9' },
 };
