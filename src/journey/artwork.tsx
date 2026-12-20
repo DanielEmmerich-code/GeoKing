@@ -191,6 +191,88 @@ export const northAmericaArt: JourneyArt = {
   ],
 };
 
+export const southAmericaArt: JourneyArt = {
+  banner: panorama,
+  bannerRow: 1,
+  bannerLeft: '-109.74%',
+  icons: {
+    ...sharedIcons,
+    crown: [require('../../assets/design/south-america/crown.svg'), 22],
+    lock: [require('../../assets/design/south-america/lock.svg'), 22],
+    home: [require('../../assets/design/south-america/home.svg'), 22],
+    tasks: [require('../../assets/design/south-america/tasks.svg'), 22],
+    user: [require('../../assets/design/south-america/user.svg'), 22],
+    trophy: [require('../../assets/design/south-america/trophy.svg'), 22],
+  },
+  landmarks: [
+    {
+      x: 203.5, y: 32.244, width: 173, height: 143.511,
+      layers: [
+        [require('../../assets/design/south-america/distant-peaks.svg'), 16.712, 24.569, 141.545, 61.9262],
+        [require('../../assets/design/south-america/andean-summit.svg'), 48.163, 12.773, 92.3981, 79.6194],
+        [require('../../assets/design/south-america/terraced-hillside.svg'), 14.74, 73.722, 141.546, 61.9262],
+        [require('../../assets/design/south-america/upper-stone-walls.svg'), 34.41, 74.698, 98.2958, 17.6932],
+        [require('../../assets/design/south-america/left-stone-house.svg'), 42.264, 53.085, 33.4205, 29.4887],
+        [require('../../assets/design/south-america/central-stone-house.svg'), 77.66, 57.017, 37.3524, 35.3865],
+        [require('../../assets/design/south-america/terrace-stairway.svg'), 48.163, 90.427, 32.4375, 37.3523],
+      ],
+    },
+    {
+      x: 14, y: 257.909, width: 128, height: 106.182,
+      layers: [
+        [require('../../assets/design/south-america/rear-foliage.svg'), 9.459, 12.36, 109.887, 78.5456],
+        [require('../../assets/design/south-america/left-monstera.svg'), 15.27, 26.938, 47.4545, 63.9753],
+        [require('../../assets/design/south-america/perch.svg'), 46.541, 64.728, 53.091, 12.3637],
+        [require('../../assets/design/south-america/toucan.svg'), 55.13, 21.82, 61.7336, 60.9492],
+        [require('../../assets/design/south-america/right-monstera.svg'), 76.262, 57.997, 40.1077, 39.4621],
+        [require('../../assets/design/south-america/foreground-leaves.svg'), 21.094, 71.269, 65.5095, 26.9091],
+        [require('../../assets/design/south-america/golden-highlights.svg'), 12.186, 16.724, 101.887, 56.7273],
+      ],
+    },
+  ],
+};
+
+export const oceaniaArt: JourneyArt = {
+  banner: panorama,
+  bannerRow: 1,
+  bannerLeft: '-216.24%',
+  icons: {
+    ...sharedIcons,
+    crown: [require('../../assets/design/oceania/crown.svg'), 22],
+    lock: [require('../../assets/design/oceania/lock.svg'), 22],
+    home: [require('../../assets/design/oceania/home.svg'), 22],
+    tasks: [require('../../assets/design/oceania/tasks.svg'), 22],
+    user: [require('../../assets/design/oceania/user.svg'), 22],
+    trophy: [require('../../assets/design/oceania/trophy.svg'), 22],
+  },
+  landmarks: [
+    {
+      x: 208.5, y: 36.392, width: 163, height: 135.216,
+      layers: [
+        [require('../../assets/design/oceania/reef-foundation.svg'), 16.675, 98.613, 130.585, 24.7781],
+        [require('../../assets/design/oceania/rear-seaweed.svg'), 57.001, 33.344, 46.6445, 81.5001],
+        [require('../../assets/design/oceania/pink-branching-coral.svg'), 17.604, 45.378, 52.7898, 65.7557],
+        [require('../../assets/design/oceania/lavender-branching-coral.svg'), 93.546, 50.016, 52.7898, 63.9034],
+        [require('../../assets/design/oceania/foreground-seaweed.svg'), 49.927, 87.052, 97.4504, 29.6364],
+        [require('../../assets/design/oceania/clownfish.svg'), 84.271, 27.99, 37.0455, 23.3006],
+        [require('../../assets/design/oceania/bubbles.svg'), 61.125, 19.917, 76.4062, 17.1336],
+        [require('../../assets/design/oceania/reef-pebbles.svg'), 30.563, 112.986, 75.4801, 7.4092],
+      ],
+    },
+    {
+      x: 13.5, y: 257.494, width: 129, height: 107.011,
+      layers: [
+        [require('../../assets/design/oceania/sunset.svg'), 53.509, 16.854, 43.9773, 43.9773],
+        [require('../../assets/design/oceania/distant-water.svg'), 21.259, 69.814, 85.0227, 7.87511],
+        [require('../../assets/design/oceania/island.svg'), 27.851, 72.457, 73.2955, 15.6761],
+        [require('../../assets/design/oceania/right-palm.svg'), 60.836, 23.457, 46.1764, 54.9716],
+        [require('../../assets/design/oceania/left-palm.svg'), 10.256, 10.99, 54.2388, 68.1648],
+        [require('../../assets/design/oceania/shore-waves.svg'), 13.197, 74.105, 103.346, 20.7088],
+      ],
+    },
+  ],
+};
+
 export function Landmark({ art, scale, top }: { art: Illustration; scale: number; top: number }) {
   return (
     <View pointerEvents="none" aria-hidden style={{

@@ -3,7 +3,7 @@ import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
 import type { PathId } from '../flags';
 import { colors, pathColors } from '../theme';
-import { africaArt, asiaArt, europeArt, northAmericaArt, type JourneyArt } from './artwork';
+import { africaArt, asiaArt, europeArt, northAmericaArt, oceaniaArt, southAmericaArt, type JourneyArt } from './artwork';
 
 export const journeyFonts = {
   JourneyDisplay: SpaceGrotesk_700Bold,
@@ -54,6 +54,16 @@ const designs: Record<Mode, Partial<Record<PathId, PathDesign>>> = {
       background: '#0E1A31', surface: '#182941', muted: '#BDCEEB',
       accent: '#86CBFF', banner: '#243F66', trail: '#638EB9',
       lock: '#1B3453', lockRing: '#466B99', art: northAmericaArt, titleSize: 25,
+    },
+    southAmerica: {
+      background: '#0C2327', surface: '#133134', muted: '#B2D5CB',
+      accent: '#7CE1AB', banner: '#195145', trail: '#62A895',
+      lock: '#163C3C', lockRing: '#437672', art: southAmericaArt, titleSize: 26,
+    },
+    oceania: {
+      background: '#0A2036', surface: '#112F47', muted: '#BCD8E4',
+      accent: '#64E2DE', banner: '#16486A', trail: '#629DBA',
+      lock: '#183954', lockRing: '#3A718F', art: oceaniaArt,
     },
   },
 };

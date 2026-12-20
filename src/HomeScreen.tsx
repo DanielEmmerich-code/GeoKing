@@ -9,6 +9,7 @@ import { MissionPath } from './MissionPath';
 import { PlayerStatus, type StatusKind } from './PlayerStatus';
 import { pathIds, paths, type PathId } from './flags';
 import { JourneyIcon } from './journey/artwork';
+import { ContinentPicker } from './journey/ContinentPicker';
 import { JourneyHeader } from './journey/JourneyHeader';
 import { JourneyPath } from './journey/JourneyPath';
 import { fonts, journeyFonts, pathTheme } from './journey/theme';
@@ -154,48 +155,59 @@ export function HomeScreen({
           </ScrollView>
         </>
       )}
-      <Modal visible={choosingContinent} transparent animationType="fade" onRequestClose={closePicker}>
-        <SafeAreaView style={styles.overlay}>
-          <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={closePicker} />
-          <View style={styles.picker} accessibilityViewIsModal>
-            <ScrollView contentContainerStyle={styles.pickerContent}>
-              <Text accessibilityRole="header" style={styles.heading}>Kontinent auswählen</Text>
-              {pathIds.map(id => {
-                const selected = id === continent;
-                const { accent } = pathColors[id];
-                return (
-                  <Pressable
-                    key={id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() => {
-                      onChangeContinent(id);
-                      closePicker();
-                    }}
-                    style={({ pressed }) => [
-                      styles.option, selected && { borderColor: accent }, pressed && styles.highlight,
-                    ]}
-                  >
-                    <View style={styles.optionText}>
-                      <Text style={[styles.label, { color: accent }]}>{paths[id].title}</Text>
-                      <Text style={styles.note}>{completed[id]} von {paths[id].missions.length} Missionen</Text>
-                    </View>
-                    <View style={[styles.radio, selected && { borderColor: accent }]}>
-                      {selected && <View style={[styles.dot, { backgroundColor: accent }]} />}
-                    </View>
-                  </Pressable>
-                );
-              })}
-              <Pressable
-                accessibilityRole="button" onPress={closePicker}
-                style={({ pressed }) => [styles.cancel, pressed && styles.highlight]}
-              >
-                <Text style={styles.label}>Abbrechen</Text>
-              </Pressable>
-            </ScrollView>
-          </View>
-        </SafeAreaView>
-      </Modal>
+      {theme ? (
+        <ContinentPicker
+          visible={choosingContinent}
+          theme={theme}
+          continent={continent}
+          completed={completed}
+          onSelect={onChangeContinent}
+          onClose={closePicker}
+        />
+      ) : (
+        <Modal visible={choosingContinent} transparent animationType="fade" onRequestClose={closePicker}>
+          <SafeAreaView style={styles.overlay}>
+            <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={closePicker} />
+            <View style={styles.picker} accessibilityViewIsModal>
+              <ScrollView contentContainerStyle={styles.pickerContent}>
+                <Text accessibilityRole="header" style={styles.heading}>Kontinent auswählen</Text>
+                {pathIds.map(id => {
+                  const selected = id === continent;
+                  const { accent } = pathColors[id];
+                  return (
+                    <Pressable
+                      key={id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => {
+                        onChangeContinent(id);
+                        closePicker();
+                      }}
+                      style={({ pressed }) => [
+                        styles.option, selected && { borderColor: accent }, pressed && styles.highlight,
+                      ]}
+                    >
+                      <View style={styles.optionText}>
+                        <Text style={[styles.label, { color: accent }]}>{paths[id].title}</Text>
+                        <Text style={styles.note}>{completed[id]} von {paths[id].missions.length} Missionen</Text>
+                      </View>
+                      <View style={[styles.radio, selected && { borderColor: accent }]}>
+                        {selected && <View style={[styles.dot, { backgroundColor: accent }]} />}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+                <Pressable
+                  accessibilityRole="button" onPress={closePicker}
+                  style={({ pressed }) => [styles.cancel, pressed && styles.highlight]}
+                >
+                  <Text style={styles.label}>Abbrechen</Text>
+                </Pressable>
+              </ScrollView>
+            </View>
+          </SafeAreaView>
+        </Modal>
+      )}
       <View style={[styles.footer, theme && {
         backgroundColor: theme.surface, borderColor: theme.divider, paddingBottom: bottom,
       }]}>
