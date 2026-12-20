@@ -1,11 +1,17 @@
+import { useFonts } from 'expo-font';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Brand } from './Brand';
 import { Icon } from './Icon';
 import { MissionPath } from './MissionPath';
 import { PlayerStatus, type StatusKind } from './PlayerStatus';
 import { pathIds, paths, type PathId } from './flags';
+import { JourneyIcon } from './journey/artwork';
+import { JourneyHeader } from './journey/JourneyHeader';
+import { JourneyPath } from './journey/JourneyPath';
+import { fonts, journeyFonts, pathTheme } from './journey/theme';
 import type { Session } from './quiz';
 import { colors, pathColors } from './theme';
 
@@ -95,39 +101,59 @@ export function HomeScreen({
   const closePicker = () => setChoosingContinent(false);
   const { width, fontScale } = useWindowDimensions();
   const showLabels = width / fontScale >= 320;
+  const { bottom } = useSafeAreaInsets();
+  const [loaded, fontError] = useFonts(journeyFonts);
+  const design = pathTheme(continent, 'dark');
+  const theme = active.id === 'home' && design.layout === 'journey' && !fontError ? design : null;
+  const pathProps = {
+    continent, completed: completed[continent], xp, onStart, onChooseContinent: () => setChoosingContinent(true),
+  };
+  if (theme && !loaded) {
+    return <ActivityIndicator style={[styles.page, { backgroundColor: theme.background }]} color={theme.accent} />;
+  }
   return (
-    <SafeAreaView style={styles.page}>
-      <PlayerStatus session={session} onOpen={onStatus} />
-      <ScrollView key={active.id} contentContainerStyle={styles.content}>
-        {storageError && <Text style={styles.note}>Fortschritt nur in dieser Sitzung verfügbar.</Text>}
-        <View style={styles.header}>
-          <Brand compact />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Lernpfad wechseln, aktuell ${pathTitle}`}
-            onPress={onChangePath}
-            style={({ pressed }) => [styles.switcher, pressed && styles.highlight]}
-          >
-            <Icon name="flag" color={colors.primary} />
-            <Text style={styles.label}>{pathTitle}</Text>
-            <Icon name="down" size={16} />
-          </Pressable>
+    <SafeAreaView edges={theme ? ['left', 'top', 'right'] : undefined}
+      style={[styles.page, theme && { backgroundColor: theme.background }]}>
+      {theme ? (
+        <View style={styles.journey}>
+          <StatusBar style="light" />
+          <JourneyHeader theme={theme} session={session} pathTitle={pathTitle}
+            onChangePath={onChangePath} onStatus={onStatus} />
+          {storageError && <Text style={[styles.caption, { color: theme.text }]}>Fortschritt nur in dieser Sitzung verfügbar.</Text>}
+          <JourneyPath key={continent} theme={theme} {...pathProps} />
         </View>
-        {active.id === 'home' ? (
-          <MissionPath
-            continent={continent} completed={completed[continent]} xp={xp} onStart={onStart}
-            onChooseContinent={() => setChoosingContinent(true)}
-          />
-        ) : (
-          <>
-            <Text accessibilityRole="header" style={styles.title}>{active.title}</Text>
-            <Preview tab={active.id} pathTitle={pathTitle} completed={completed} xp={xp} />
-          </>
-        )}
-        {(active.id === 'tasks' || active.id === 'trophy') && (
-          <Text style={[styles.note, styles.caption]}>Vorschau mit Beispieldaten</Text>
-        )}
-      </ScrollView>
+      ) : (
+        <>
+          <PlayerStatus session={session} onOpen={onStatus} />
+          <ScrollView key={active.id} contentContainerStyle={styles.content}>
+            {storageError && <Text style={styles.note}>Fortschritt nur in dieser Sitzung verfügbar.</Text>}
+            <View style={styles.header}>
+              <Brand compact />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Lernpfad wechseln, aktuell ${pathTitle}`}
+                onPress={onChangePath}
+                style={({ pressed }) => [styles.switcher, pressed && styles.highlight]}
+              >
+                <Icon name="flag" color={colors.primary} />
+                <Text style={styles.label}>{pathTitle}</Text>
+                <Icon name="down" size={16} />
+              </Pressable>
+            </View>
+            {active.id === 'home' ? (
+              <MissionPath {...pathProps} />
+            ) : (
+              <>
+                <Text accessibilityRole="header" style={styles.title}>{active.title}</Text>
+                <Preview tab={active.id} pathTitle={pathTitle} completed={completed} xp={xp} />
+              </>
+            )}
+            {(active.id === 'tasks' || active.id === 'trophy') && (
+              <Text style={[styles.note, styles.caption]}>Vorschau mit Beispieldaten</Text>
+            )}
+          </ScrollView>
+        </>
+      )}
       <Modal visible={choosingContinent} transparent animationType="fade" onRequestClose={closePicker}>
         <SafeAreaView style={styles.overlay}>
           <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={closePicker} />
@@ -170,8 +196,10 @@ export function HomeScreen({
           </View>
         </SafeAreaView>
       </Modal>
-      <View style={styles.footer}>
-        <View style={styles.tabs} accessibilityRole="tablist">
+      <View style={[styles.footer, theme && {
+        backgroundColor: theme.surface, borderColor: theme.divider, paddingBottom: bottom,
+      }]}>
+        <View style={[styles.tabs, theme && styles.journeyTabs]} accessibilityRole="tablist">
           {tabs.map(tab => {
             const selected = tab.id === active.id;
             return (
@@ -181,13 +209,24 @@ export function HomeScreen({
                 accessibilityLabel={tab.title}
                 accessibilityState={{ selected }}
                 onPress={() => setActive(tab)}
-                style={({ pressed }) => [styles.tab, pressed && styles.highlight]}
+                style={({ pressed }) => [
+                  styles.tab, theme && styles.journeyTab, pressed && (theme ? styles.pressed : styles.highlight),
+                ]}
               >
-                <View style={[styles.icon, selected && styles.highlight]}>
-                  <Icon name={tab.id} size={24} color={selected ? colors.primary : colors.muted} />
-                </View>
+                {theme ? (
+                  <>
+                    {selected && <View style={[styles.indicator, { backgroundColor: theme.accent }]} />}
+                    <JourneyIcon art={theme.art} name={tab.id} />
+                  </>
+                ) : (
+                  <View style={[styles.icon, selected && styles.highlight]}>
+                    <Icon name={tab.id} size={24} color={selected ? colors.primary : colors.muted} />
+                  </View>
+                )}
                 {showLabels && (
-                  <Text style={[styles.tabLabel, selected && styles.selected]}>
+                  <Text style={theme
+                    ? [styles.journeyLabel, { color: selected ? theme.accent : theme.muted }]
+                    : [styles.tabLabel, selected && styles.selected]}>
                     {tab.id === 'tasks' ? 'Missionen' : tab.title}
                   </Text>
                 )}
@@ -201,6 +240,12 @@ export function HomeScreen({
 }
 
 const styles = StyleSheet.create({
+  journey: { width: '100%', maxWidth: 480, alignSelf: 'center', flex: 1 },
+  journeyTabs: { maxWidth: 480, minHeight: 73, paddingVertical: 0 },
+  journeyTab: { justifyContent: 'flex-start', paddingTop: 14, gap: 7.5, paddingBottom: 13 },
+  journeyLabel: { fontFamily: fonts.display, fontSize: 12, lineHeight: 15 },
+  indicator: { position: 'absolute', top: -1, width: 50, height: 3, borderRadius: 1 },
+  pressed: { opacity: 0.7 },
   page: { flex: 1, backgroundColor: colors.background },
   content: {
     width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20,

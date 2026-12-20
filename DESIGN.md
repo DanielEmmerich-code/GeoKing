@@ -1,48 +1,48 @@
-# GeoKing – Designentwurf
+# GeoKing – Gestaltung
 
-Dieser erste Entwurf dient als Ausgangspunkt für Prototypen. Farbpalette, Typografie und Markenmotiv sind noch offen. Prüfe sie zuerst an einer Lernrunde auf iOS und Android.
+## Europa, Asien, Afrika und Nordamerika im Dark Mode
 
-## Gestaltung
+Die Startansichten der vier Flaggenpfade folgen [15 / Europa](https://www.figma.com/design/sw6qMQTcrbnsn143wgYnZU/Untitled?node-id=30-139), [16 / Asien](https://www.figma.com/design/sw6qMQTcrbnsn143wgYnZU/Untitled?node-id=30-404), [17 / Afrika](https://www.figma.com/design/sw6qMQTcrbnsn143wgYnZU/Untitled?node-id=30-669) und [18 / Nordamerika](https://www.figma.com/design/sw6qMQTcrbnsn143wgYnZU/Untitled?node-id=30-934) mit jeweils 390 × 844 logischen Einheiten. Die Werte in Figma zeigen einen Beispielstand. Die App verwendet den lokalen Spielstand und die Missionszahl des gewählten Pfads.
 
-Die aktuelle Frage steht im Mittelpunkt. Große Flaggen, klare Schrift und ruhige Flächen lassen Länder gut vergleichen. Eine kleine goldene Krone markiert persönliche Meilensteine. Während der Frage bleibt die Fläche für den Lerninhalt frei.
+### Aufbau und Bedienung
 
-## Farbrollen
+- Die Kopfzeile ist bei normaler Schrift 60 hoch. Links öffnet GeoKing die Lernpfadauswahl. Rechts öffnen Flamme, Level und Herz die bisherigen Detailfenster. Die Symbole messen 22 für die Marke und 19 für die Statuswerte.
+- Die Kontinentkarte beginnt bei (17, 76), misst 356 × 148 und hat Radius 21. Die ganze Karte öffnet die Kontinentauswahl. Der Balken misst 165 × 6 mit Radius 3 und zeigt den Anteil abgeschlossener Missionen.
+- Rechts in der Karte zeigt das gemeinsame Panorama je nach Ausschnitt „Alpen & Burg“, „Fuji & Kirschblüten“, „Savanne & Akazien“ oder „Grand Canyon“. Der horizontale Verlauf in der Kartenfarbe hat bei 0, 18, 48, 76 und 100 Prozent die Deckkraft 100, 97, 46, 0 und 0 Prozent. Der Rand ist 1 breit mit #FFFFFF24. Der Schatten hat 5 Versatz nach unten, 9 Weichzeichnung und die Farbe #03051047.
+- Die erste Mission ist bei (195, 301) zentriert. Die Mittelpunkte folgen einer Sinuskurve mit Amplitude 82, sechs Stationen pro Periode und 98 Höhenabstand. Die Punkte dazwischen haben 3,6 Durchmesser.
+- Europa zeigt Paris und die Windmühle über 44 Missionen. Die Schwierigkeit wechselt nach Mission 18 und 30. In Asien begleiten eine Pagode mit Kirschblüten und Bambus mit Laterne die 48 Missionen. Die Schwierigkeit wechselt nach Mission 12 und 28. In Afrika wechseln sich Pyramiden und eine Akazie mit Giraffen über 54 Missionen ab. Die Schwierigkeit wechselt nach Mission 11 und 29.
+- Nordamerika zeigt die Skyline mit Hängebrücke und die Felsen mit Kaktus. Die 23 Missionen verteilen sich auf „Einfach“ (1–5), „Mittel“ (6–12) und „Schwer“ (13–23). Vor jedem Schwierigkeitswechsel führt die gepunktete Linie bis kurz vor die nächste Überschrift.
+- Die aktuelle Mission startet über die nummerierte Station mit Durchmesser 94, Außenring 92 und Kern 70. Erledigte Stationen sind wiederholbar, gesperrte bleiben inaktiv. Beide messen 60 mit einem Kern von 48 und tragen ihre Nummer außen.
+- Die feste Navigation beginnt bei y = 770. Die vier gleich breiten Ziele verwenden 22 große Icons. Ein 50 × 3 großer Akzent markiert „Start“ am oberen Rand.
 
-Verwende die Rollennamen zentral im Theme. Die Hexwerte sind Startwerte für den hellen Modus.
+### Farbrollen
 
-| Rolle | Wert | Verwendung |
-| --- | --- | --- |
-| background | #F7F9FC | Hintergrund |
-| surface | #FFFFFF | Karten und Antwortflächen |
-| text | #15213B | Überschriften und Fließtext |
-| muted | #526078 | Ergänzende Hinweise |
-| primary | #4361EE | Hauptaktion mit weißer Schrift |
-| outline | #727F98 | Umriss interaktiver Flächen |
-| success | #116B49 | Text und Haken bei richtiger Antwort |
-| error | #B42335 | Text und Symbol bei falscher Antwort |
-| reward | #FFBE0B | Krone und Belohnungen mit dunkler Schrift |
+| Rolle | Europa | Asien | Afrika | Nordamerika |
+| --- | --- | --- | --- | --- |
+| Hintergrund | #11132E | #20142B | #271B22 | #0E1A31 |
+| Navigation und Trennlinie | #1E2041 und #343961 | #30203E und #343961 | #36252A und #343961 | #182941 und #343961 |
+| Haupttext und Nebenwerte | #FAF7FF und #B2B7E2 | #FAF7FF und #DDC1DC | #FAF7FF und #E2C7B4 | #FAF7FF und #BDCEEB |
+| Kontinentkarte und Kartentext | #37356D und #FFFFFF | #5F2F54 und #FFFFFF | #733926 und #FFFFFF | #243F66 und #FFFFFF |
+| Aktive Mission, Fortschritt und gewählter Tab | #FFB27F | #FFA7C7 | #FFC268 | #86CBFF |
+| Offene Wegpunkte | #8182C9 | #AA7EAB | #AE8271 | #638EB9 |
+| Abgeschlossen, Kern und Ring | #193B49 und #61EACA | #193B49 und #61EACA | #193B49 und #61EACA | #193B49 und #61EACA |
+| Gesperrt, Kern und Ring | #22274C und #575C89 | #372443 und #755679 | #452D33 und #805D57 | #1B3453 und #466B99 |
 
-Prüfe vor Freigabe den tatsächlichen Kontrast für normalen Text mit mindestens 4,5 zu 1 und für wichtige grafische Bedienelemente mit mindestens 3 zu 1. Definiere für den Dunkelmodus eigene Werte je Rolle. Flaggen behalten ihre Originalfarben und Proportionen.
+### Schriften und Ressourcen
 
-## Maße und Schrift
+Alle drei Schriftfamilien werden lokal in Stärke 700 geladen. Space Grotesk wird für GeoKing (20), Kontinent (25 für Nordamerika, sonst 31), Missionsstand (15), aktive Nummer (25) und Navigation (12) verwendet. Inter (14) zeigt die Statuswerte. IBM Plex Mono kennzeichnet Schwierigkeit und XP (12) sowie außenstehende Missionsnummern (13).
 
-- Nutze logische Einheiten und ein Abstandsraster von 4, 8, 12, 16, 24 und 32. Beginne mit 20 Seitenabstand und 12 Abstand zwischen Antworten.
-- Verwende die Systemschrift mit skalierbaren Größen. Seitentitel 28 fett, Frage 22 halbfett, Antworten 17 halbfett, Hinweise 15 regulär.
-- Plane mindestens 48 × 48 für Berührungsflächen und 56 Mindesthöhe für Antwortzeilen. Radius 16 für Karten und 12 für Buttons.
-- Respektiere die sicheren Bildschirmbereiche. Lass lange Ländernamen umbrechen und bei großer Schrift den Inhalt scrollen.
+Die Originale aus Figma liegen in `assets/design/europe`, `assets/design/asia`, `assets/design/africa` und `assets/design/north-america`. Alle vier Pfade teilen sich das Panorama und fünf identische Icons aus dem Europa-Ordner. `src/journey/artwork.tsx` ordnet die SVGs den Icons und den einzelnen Ebenen der Illustrationen zu. Texte, Fortschritt und Bedienelemente bleiben eigenständige Komponenten.
 
-## Erste Lernrunde
+### Varianten und Bildschirmgrößen
 
-1. **Start** zeigt das Lernziel, den bisherigen Fortschritt und die Hauptaktion „Runde starten“.
-2. **Frage** zeigt „Frage 3 von 10“, die Frage „Zu welchem Land gehört diese Flagge?“, eine zentrierte Flagge und vier gleich gestaltete Antworten untereinander.
-3. **Auswahl** markiert eine Antwort mit Umriss und Auswahlzeichen. Bis zum Tippen auf „Prüfen“ bleibt die Auswahl änderbar. Ohne Auswahl ist „Prüfen“ deaktiviert.
-4. **Auflösung** sperrt die Antworten. Bei einem Fehler erscheint zum Beispiel „Leider falsch. Das ist die Flagge von Ghana.“ Markiere auch die richtige Zeile. „Weiter“ führt zur nächsten Frage.
-5. **Ergebnis** zeigt „8 von 10 richtig“ und bietet „Fehler wiederholen“ an. Bei einer fehlerfreien Runde erscheint „Neue Runde“.
+`src/journey/theme.ts` trennt die Farbrollen für Light und Dark Mode von den Akzenten und Grafiken der sechs Kontinente. Neue Varianten werden mit ihrer Pfad-ID und ihrem Modus registriert. Bis zur Freigabe einer Variante gilt das bisherige Layout mit `src/theme.ts`. Aktiv sind Europa, Asien, Afrika und Nordamerika im Dark Mode.
 
-## Prüfung am Gerät
+Die Referenzmaße gelten innerhalb der sicheren Bildschirmbereiche. Kopfzeile und Navigation bleiben stehen, Karte und Pfad scrollen gemeinsam. Auf breiten Displays ist die Spalte zentriert und maximal 480 breit. Die Wegkurve und ihre Illustrationen skalieren mit der Spaltenbreite. Die Berührungsflächen bleiben mindestens 48 × 48 groß. Auf schmalen Displays rücken die Statuswerte zusammen.
 
-- Bleibt „Demokratische Republik Kongo“ auf einem kleinen Display mit großer Schrift vollständig lesbar?
-- Sind Auswahl und Ergebnis ohne Farbe verständlich? Kündigen VoiceOver und TalkBack das Ergebnis an?
-- Beschreibe Flaggen vor der Auflösung neutral, etwa „Drei waagerechte Streifen in Rot, Gelb und Grün mit schwarzem Stern in der Mitte“. Verrate die Lösung auch im zugänglichen Namen nicht.
-- Halte Übergänge kurz, etwa 150 bis 220 ms. Bei reduzierter Bewegung entfallen räumliche Animationen. Ton und Vibration bleiben optional.
-- Prüfe, dass schnelles Doppeltippen nur einmal wertet und die nächste Frage erst nach „Weiter“ erscheint.
+## Lernrunde und Geräteprüfung
+
+- Die Lernrunde verwendet weiter das helle Design. Flaggen behalten ihre Farben und Proportionen. Vier Antworten stehen im 2 × 2-Raster, lange Namen dürfen umbrechen.
+- Die Auswahl wird sofort ausgewertet. Richtige und falsche Antworten erhalten ihre bisherigen Farben. Screenreader sollen die Auflösung ansagen, die Flaggenbeschreibung darf die Lösung vorher nicht verraten.
+- Prüfe, dass schnelles Doppeltippen nur einmal wertet, „Weiter“ die nächste Frage öffnet und Wiederholungsfragen keine XP geben.
+- Prüfe auf iOS und Android mit großer Schrift, VoiceOver und TalkBack die Lesereihenfolge, die sicheren Ränder und die Erreichbarkeit aller Stationen. Achte auf mindestens 4,5 zu 1 Kontrast für normalen Text und 3 zu 1 für wichtige Bedienelemente. Respektiere reduzierte Bewegung.
