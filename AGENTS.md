@@ -20,7 +20,8 @@ GeoKing ist eine Geografie-Lernapp für iOS und Android. Das Repository befindet
 
 ## Abschluss
 
-- Prüfe den Diff auf unbeabsichtigte Änderungen. Nutze vorhandene passende Tests, Typprüfung und Lint. Bei gemeinsam genutzten Schnittstellen prüfe auch die betroffenen Verbraucher.
+- Prüfe den Diff auf unbeabsichtigte Änderungen. Arbeite sparsam mit Credits. Prüfe bei kleinen Änderungen gezielt die betroffenen Stellen und nutze dafür nur relevante Tests, Typprüfung oder Lint. Bei gemeinsam genutzten Schnittstellen prüfe auch die betroffenen Verbraucher.
+- Führe vollständige Testläufe und visuelle Vergleiche nur bei größeren Änderungen oder auf ausdrücklichen Wunsch durch. Vermeide unnötige Figma-Abrufe und wiederholte Screenshots.
 - Ergänze bei geänderten Quizregeln Tests für typische Fälle und relevante Grenzen, etwa doppelte Eingaben oder die letzte Frage.
 - Prüfe UI-Änderungen anhand von DESIGN.md. Unterscheide ausgeführte Tests von offenen Geräteprüfungen.
 - Nenne knapp das Ergebnis, die Prüfungen und offene Punkte. Wiederhole keinen bereits gespeicherten Quellcode, außer auf Wunsch.

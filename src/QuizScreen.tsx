@@ -1,8 +1,9 @@
 import { useEffect, type Dispatch } from 'react';
 import {
-  AccessibilityInfo, BackHandler, Image, Platform, Pressable, ScrollView, StyleSheet,
+  AccessibilityInfo, BackHandler, Image, Platform, ScrollView, StyleSheet,
   Text, View,
 } from 'react-native';
+import { FeedbackButton, Reveal } from './Feedback';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { flags, paths, type CountryId } from './flags';
 import { HeartButton } from './PlayerStatus';
@@ -22,12 +23,12 @@ type Props = {
 function Flag({ id }: { id: CountryId }) {
   const { source, ratio } = flagImages[id];
   return (
-    <View style={[styles.flag, id !== 'NP' && styles.flagShadow, { aspectRatio: ratio }]}>
+    <Reveal style={[styles.flag, id !== 'NP' && styles.flagShadow, { aspectRatio: ratio }]}>
       <Image
         key={id} source={source} resizeMode="contain" style={{ width: '100%', height: '100%' }}
         accessible accessibilityRole="image" accessibilityLabel={flags[id].description}
       />
-    </View>
+    </Reveal>
   );
 }
 
@@ -75,12 +76,12 @@ export function QuizScreen({ round, dispatch, hearts, onHearts, onStart }: Props
         {question ? (
           <>
             <View style={styles.header}>
-              <Pressable
+              <FeedbackButton
                 accessibilityRole="button" accessibilityLabel="Zurück zum Lernpfad"
                 onPress={() => dispatch({ type: 'exit' })} style={styles.back}
               >
                 <Icon name="arrow" color={colors.text} />
-              </Pressable>
+              </FeedbackButton>
               <View style={styles.progress}>
                 <View style={styles.header}>
                   <Text style={styles.step} accessibilityLiveRegion="polite">{step}</Text>
@@ -103,7 +104,7 @@ export function QuizScreen({ round, dispatch, hearts, onHearts, onStart }: Props
                   const wrong = id === selected && !solution;
                   const fill = solution ? colors.success : wrong ? colors.error : null;
                   return (
-                    <Pressable
+                    <FeedbackButton
                       key={id}
                       accessibilityRole="button"
                       accessibilityState={{ disabled: answered, selected: id === selected }}
@@ -116,25 +117,25 @@ export function QuizScreen({ round, dispatch, hearts, onHearts, onStart }: Props
                       ]}
                     >
                       <Text style={[styles.name, fill && styles.marked]}>{flags[id].name}</Text>
-                    </Pressable>
+                    </FeedbackButton>
                   );
                 })}
               </View>
             ))}
             {answered && (
-              <Pressable
+              <FeedbackButton
                 accessibilityRole="button"
                 accessibilityLabel={`${nextLabel}. ${feedback}`}
                 style={({ pressed }) => [styles.button, pressed && styles.pressed]}
                 onPress={paused ? onHearts : () => dispatch({ type: 'next' })}
               >
                 <Text style={styles.buttonText}>{nextLabel}</Text>
-              </Pressable>
+              </FeedbackButton>
             )}
           </>
         ) : (
           <>
-            <View style={styles.badge}><Icon name="trophy" size={40} color={colors.text} /></View>
+            <Reveal pop style={styles.badge}><Icon name="trophy" size={40} color={colors.text} /></Reveal>
             <Text accessibilityRole="header" style={styles.result}>Mission {missionNumber} abgeschlossen</Text>
             <Text accessibilityLiveRegion="polite" style={styles.title}>{result}</Text>
             <Text style={styles.detail}>
@@ -147,25 +148,25 @@ export function QuizScreen({ round, dispatch, hearts, onHearts, onStart }: Props
               <Text style={styles.title}>Weiter geht’s mit {path.title} · {nextSection.difficulty}</Text>
             )}
             {nextSection && (
-              <Pressable
+              <FeedbackButton
                 accessibilityRole="button" style={({ pressed }) => [styles.button, pressed && styles.pressed]}
                 onPress={() => onStart(missionNumber)}
               >
                 <Text style={styles.buttonText}>Weiter zu Mission {missionNumber + 1}</Text>
-              </Pressable>
+              </FeedbackButton>
             )}
-            <Pressable
+            <FeedbackButton
               accessibilityRole="button" style={({ pressed }) => [styles.button, pressed && styles.pressed]}
               onPress={() => dispatch({ type: 'exit' })}
             >
               <Text style={styles.buttonText}>Zurück zum Lernpfad</Text>
-            </Pressable>
-            <Pressable
+            </FeedbackButton>
+            <FeedbackButton
               accessibilityRole="button" style={styles.again}
               onPress={() => onStart(round.missionIndex)}
             >
               <Text style={styles.xp}>Mission wiederholen</Text>
-            </Pressable>
+            </FeedbackButton>
           </>
         )}
       </ScrollView>

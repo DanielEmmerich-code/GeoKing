@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FeedbackButton, Reveal, useFeedback } from './Feedback';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { Icon } from './Icon';
@@ -37,11 +38,11 @@ function SymbolIcon({ kind, size = 30, empty = false }: { kind: StatusKind; size
 
 export function HeartButton({ hearts, onPress }: { hearts: number; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Herzen, ${hearts} von ${maxHearts}`}
+    <FeedbackButton accessibilityRole="button" accessibilityLabel={`Herzen, ${hearts} von ${maxHearts}`}
       onPress={onPress} style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
       <SymbolIcon kind="hearts" />
       <Text style={[styles.value, { color: colors.heartText }]}>{hearts}</Text>
-    </Pressable>
+    </FeedbackButton>
   );
 }
 
@@ -57,17 +58,17 @@ export function PlayerStatus({ session: { days, xp, hearts }, onOpen }: StatusPr
     <View style={styles.bar}>
       <View style={styles.row}>
         <View style={styles.side}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Flammenkalender, ${streakLabel(count)}`}
+          <FeedbackButton accessibilityRole="button" accessibilityLabel={`Flammenkalender, ${streakLabel(count)}`}
             onPress={() => onOpen('flame')} style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
             <SymbolIcon kind="flame" />
             <Text style={[styles.value, { color: colors.flameText }]}>{count}</Text>
-          </Pressable>
+          </FeedbackButton>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Level ${levelFor(xp)}, ${xp} XP`}
+        <FeedbackButton accessibilityRole="button" accessibilityLabel={`Level ${levelFor(xp)}, ${xp} XP`}
           onPress={() => onOpen('level')} style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
           <SymbolIcon kind="level" />
           <Text style={[styles.value, { color: colors.levelText }]}>Level {levelFor(xp)}</Text>
-        </Pressable>
+        </FeedbackButton>
         <View style={[styles.side, { alignItems: 'flex-end' }]}>
           <HeartButton hearts={hearts} onPress={() => onOpen('hearts')} />
         </View>
@@ -90,15 +91,15 @@ function Calendar({ days }: { days: number[] }) {
       <Text accessibilityRole="header" style={styles.title}>{streakLabel(count)}</Text>
       <Text style={styles.note}>Öffne GeoKing jeden Tag, um deine Serie fortzusetzen.</Text>
       <View style={styles.month}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Vorheriger Monat" onPress={() => setOffset(offset - 1)}
+        <FeedbackButton accessibilityRole="button" accessibilityLabel="Vorheriger Monat" onPress={() => setOffset(offset - 1)}
           style={[styles.item, { transform: [{ rotate: '180deg' }] }]}>
           <Icon name="arrow" />
-        </Pressable>
+        </FeedbackButton>
         <Text style={styles.monthName} accessibilityLiveRegion="polite">{months[month]} {year}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Nächster Monat" disabled={!offset}
+        <FeedbackButton accessibilityRole="button" accessibilityLabel="Nächster Monat" disabled={!offset}
           style={[styles.item, !offset && { opacity: 0.3 }]} onPress={() => setOffset(offset + 1)}>
           <Icon name="arrow" />
-        </Pressable>
+        </FeedbackButton>
       </View>
       <View style={styles.grid}>
         {week.map(label => <Text key={label} style={styles.weekday}>{label}</Text>)}
@@ -165,20 +166,21 @@ function LevelDetails({ xp }: { xp: number }) {
 }
 
 export function StatusPopup({ kind, session, onClose }: { kind: StatusKind; session: Session; onClose: () => void }) {
+  const { reducedMotion } = useFeedback();
   return (
-    <Modal transparent animationType="fade" onRequestClose={onClose}>
+    <Modal transparent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={onClose}>
       <SafeAreaView style={styles.overlay}>
-        <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={styles.card} accessibilityViewIsModal>
+        <FeedbackButton accessible={false} style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Reveal style={styles.card} accessibilityViewIsModal>
           <ScrollView contentContainerStyle={styles.body}>
             {kind === 'flame' && <Calendar days={session.days} />}
             {kind === 'hearts' && <HeartDetails hearts={session.hearts} nextHeartAt={session.nextHeartAt} />}
             {kind === 'level' && <LevelDetails xp={session.xp} />}
-            <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
+            <FeedbackButton accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
               <Text style={styles.closeText}>Schließen</Text>
-            </Pressable>
+            </FeedbackButton>
           </ScrollView>
-        </View>
+        </Reveal>
       </SafeAreaView>
     </Modal>
   );

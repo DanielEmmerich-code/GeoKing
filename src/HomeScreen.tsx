@@ -1,11 +1,11 @@
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FeedbackButton, Reveal } from './Feedback';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Brand } from './Brand';
 import { Icon } from './Icon';
-import { MissionPath } from './MissionPath';
 import { PlayerStatus, type StatusKind } from './PlayerStatus';
 import { pathIds, paths, type PathId } from './flags';
 import { JourneyIcon } from './journey/artwork';
@@ -13,8 +13,8 @@ import { ContinentPicker } from './journey/ContinentPicker';
 import { JourneyHeader } from './journey/JourneyHeader';
 import { JourneyPath } from './journey/JourneyPath';
 import { fonts, journeyFonts, pathTheme } from './journey/theme';
-import type { Session } from './quiz';
-import { colors, pathColors } from './theme';
+import { initialSession, type Session } from './quiz';
+import { colors } from './theme';
 
 const tabs = [
   { id: 'home', title: 'Start' },
@@ -90,13 +90,14 @@ type HomeProps = {
   onChangePath: () => void;
   continent: PathId;
   onChangeContinent: (id: PathId) => void;
-  onStart: (index: number) => void;
+  onStart?: (index: number) => void;
 };
 
 export function HomeScreen({
   pathTitle, onChangePath, continent, onChangeContinent, onStart, session, onStatus, storageError,
 }: HomeProps) {
-  const { completed, xp } = session;
+  const completed = onStart ? session.completed : initialSession.completed;
+  const { xp } = session;
   const [active, setActive] = useState<typeof tabs[number]>(tabs[0]);
   const [choosingContinent, setChoosingContinent] = useState(false);
   const closePicker = () => setChoosingContinent(false);
@@ -104,16 +105,15 @@ export function HomeScreen({
   const showLabels = width / fontScale >= 320;
   const { bottom } = useSafeAreaInsets();
   const [loaded, fontError] = useFonts(journeyFonts);
-  const design = pathTheme(continent, 'dark');
-  const theme = active.id === 'home' && design.layout === 'journey' && !fontError ? design : null;
+  const theme = active.id === 'home' ? pathTheme(continent, 'dark') : null;
   const pathProps = {
-    continent, completed: completed[continent], xp, onStart, onChooseContinent: () => setChoosingContinent(true),
+    continent, completed: completed[continent], xp: onStart ? xp : 0, onStart, onChooseContinent: () => setChoosingContinent(true),
   };
-  if (theme && !loaded) {
+  if (theme && !loaded && !fontError) {
     return <ActivityIndicator style={[styles.page, { backgroundColor: theme.background }]} color={theme.accent} />;
   }
   return (
-    <SafeAreaView edges={theme ? ['left', 'top', 'right'] : undefined}
+    <SafeAreaView edges={theme && !choosingContinent ? ['left', 'top', 'right'] : undefined}
       style={[styles.page, theme && { backgroundColor: theme.background }]}>
       {theme ? (
         <View style={styles.journey}>
@@ -121,7 +121,21 @@ export function HomeScreen({
           <JourneyHeader theme={theme} session={session} pathTitle={pathTitle}
             onChangePath={onChangePath} onStatus={onStatus} />
           {storageError && <Text style={[styles.caption, { color: theme.text }]}>Fortschritt nur in dieser Sitzung verfügbar.</Text>}
-          <JourneyPath key={continent} theme={theme} {...pathProps} />
+          {!onStart && !choosingContinent && (
+            <FeedbackButton accessibilityRole="button" onPress={onChangePath} style={styles.preview}>
+              <Text style={{ color: theme.text, fontFamily: fonts.display }}>{pathTitle} · Vorschau</Text>
+              <Text style={{ color: theme.accent, fontFamily: fonts.display }}>Thema wechseln</Text>
+            </FeedbackButton>
+          )}
+          <Reveal key={continent} style={choosingContinent ? styles.hidden : styles.path}>
+            <JourneyPath theme={theme} {...pathProps} />
+          </Reveal>
+          {choosingContinent && (
+            <Reveal style={styles.path}>
+              <ContinentPicker theme={theme} continent={continent} completed={completed}
+                onSelect={onChangeContinent} onClose={closePicker} />
+            </Reveal>
+          )}
         </View>
       ) : (
         <>
@@ -129,8 +143,8 @@ export function HomeScreen({
           <ScrollView key={active.id} contentContainerStyle={styles.content}>
             {storageError && <Text style={styles.note}>Fortschritt nur in dieser Sitzung verfügbar.</Text>}
             <View style={styles.header}>
-              <Brand compact />
-              <Pressable
+              <Brand color={colors.text} />
+              <FeedbackButton
                 accessibilityRole="button"
                 accessibilityLabel={`Lernpfad wechseln, aktuell ${pathTitle}`}
                 onPress={onChangePath}
@@ -139,15 +153,13 @@ export function HomeScreen({
                 <Icon name="flag" color={colors.primary} />
                 <Text style={styles.label}>{pathTitle}</Text>
                 <Icon name="down" size={16} />
-              </Pressable>
+              </FeedbackButton>
             </View>
-            {active.id === 'home' ? (
-              <MissionPath {...pathProps} />
-            ) : (
-              <>
-                <Text accessibilityRole="header" style={styles.title}>{active.title}</Text>
+            <Text accessibilityRole="header" style={styles.title}>{active.title}</Text>
+            {active.id !== 'home' && (
+              <Reveal style={{ gap: 16 }}>
                 <Preview tab={active.id} pathTitle={pathTitle} completed={completed} xp={xp} />
-              </>
+              </Reveal>
             )}
             {(active.id === 'tasks' || active.id === 'trophy') && (
               <Text style={[styles.note, styles.caption]}>Vorschau mit Beispieldaten</Text>
@@ -155,67 +167,14 @@ export function HomeScreen({
           </ScrollView>
         </>
       )}
-      {theme ? (
-        <ContinentPicker
-          visible={choosingContinent}
-          theme={theme}
-          continent={continent}
-          completed={completed}
-          onSelect={onChangeContinent}
-          onClose={closePicker}
-        />
-      ) : (
-        <Modal visible={choosingContinent} transparent animationType="fade" onRequestClose={closePicker}>
-          <SafeAreaView style={styles.overlay}>
-            <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={closePicker} />
-            <View style={styles.picker} accessibilityViewIsModal>
-              <ScrollView contentContainerStyle={styles.pickerContent}>
-                <Text accessibilityRole="header" style={styles.heading}>Kontinent auswählen</Text>
-                {pathIds.map(id => {
-                  const selected = id === continent;
-                  const { accent } = pathColors[id];
-                  return (
-                    <Pressable
-                      key={id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      onPress={() => {
-                        onChangeContinent(id);
-                        closePicker();
-                      }}
-                      style={({ pressed }) => [
-                        styles.option, selected && { borderColor: accent }, pressed && styles.highlight,
-                      ]}
-                    >
-                      <View style={styles.optionText}>
-                        <Text style={[styles.label, { color: accent }]}>{paths[id].title}</Text>
-                        <Text style={styles.note}>{completed[id]} von {paths[id].missions.length} Missionen</Text>
-                      </View>
-                      <View style={[styles.radio, selected && { borderColor: accent }]}>
-                        {selected && <View style={[styles.dot, { backgroundColor: accent }]} />}
-                      </View>
-                    </Pressable>
-                  );
-                })}
-                <Pressable
-                  accessibilityRole="button" onPress={closePicker}
-                  style={({ pressed }) => [styles.cancel, pressed && styles.highlight]}
-                >
-                  <Text style={styles.label}>Abbrechen</Text>
-                </Pressable>
-              </ScrollView>
-            </View>
-          </SafeAreaView>
-        </Modal>
-      )}
-      <View style={[styles.footer, theme && {
+      <View style={[styles.footer, theme && choosingContinent && styles.hidden, theme && {
         backgroundColor: theme.surface, borderColor: theme.divider, paddingBottom: bottom,
       }]}>
         <View style={[styles.tabs, theme && styles.journeyTabs]} accessibilityRole="tablist">
           {tabs.map(tab => {
             const selected = tab.id === active.id;
             return (
-              <Pressable
+              <FeedbackButton
                 key={tab.id}
                 accessibilityRole="tab"
                 accessibilityLabel={tab.title}
@@ -242,7 +201,7 @@ export function HomeScreen({
                     {tab.id === 'tasks' ? 'Missionen' : tab.title}
                   </Text>
                 )}
-              </Pressable>
+              </FeedbackButton>
             );
           })}
         </View>
@@ -252,6 +211,12 @@ export function HomeScreen({
 }
 
 const styles = StyleSheet.create({
+  preview: {
+    marginHorizontal: 17, minHeight: 48, flexDirection: 'row', alignItems: 'center',
+    justifyContent: 'space-between', flexWrap: 'wrap', gap: 6,
+  },
+  hidden: { display: 'none' },
+  path: { flex: 1 },
   journey: { width: '100%', maxWidth: 480, alignSelf: 'center', flex: 1 },
   journeyTabs: { maxWidth: 480, minHeight: 73, paddingVertical: 0 },
   journeyTab: { justifyContent: 'flex-start', paddingTop: 14, gap: 7.5, paddingBottom: 13 },
@@ -271,20 +236,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 8,
     borderRadius: 16, gap: 4, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.divider,
   },
-  overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#15213B80', padding: 20 },
-  picker: { width: '100%', maxWidth: 400, maxHeight: '100%', borderRadius: 16, backgroundColor: colors.surface },
-  pickerContent: { padding: 20, paddingBottom: 8, gap: 12 },
-  option: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12,
-    borderRadius: 12, borderWidth: 2, borderColor: colors.divider,
-  },
-  optionText: { flex: 1, gap: 4 },
-  radio: {
-    width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.outline,
-    justifyContent: 'center', alignItems: 'center',
-  },
-  dot: { width: 12, height: 12, borderRadius: 6 },
-  cancel: { minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: 12 },
   title: { color: colors.text, fontSize: 28, fontWeight: '700' },
   heading: { color: colors.text, fontSize: 22, fontWeight: '600' },
   label: { color: colors.text, fontSize: 17, fontWeight: '600', flexShrink: 1 },

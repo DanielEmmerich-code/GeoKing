@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { FeedbackButton, Reveal } from '../Feedback';
+import { Panorama } from './Panorama';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { paths, type PathId } from '../flags';
 import { JourneyIcon, Landmark } from './artwork';
@@ -12,7 +13,7 @@ type Props = {
   completed: number;
   xp: number;
   onChooseContinent: () => void;
-  onStart: (index: number) => void;
+  onStart?: (index: number) => void;
 };
 
 function ContinentCard({ theme, continent, completed, xp, onChooseContinent }: Omit<Props, 'onStart'>) {
@@ -21,39 +22,32 @@ function ContinentCard({ theme, continent, completed, xp, onChooseContinent }: O
   const section = path.sectionFor(completed);
   const difficulty = section === path.sections[0] ? 'Einfach' : section.difficulty;
   return (
-    <Pressable accessibilityRole="button" onPress={onChooseContinent}
+    <FeedbackButton accessibilityRole="button" onPress={onChooseContinent}
       accessibilityLabel={`Kontinent wechseln, ${path.title}, ${difficulty}, ${completed} von ${count} Missionen, ${xp} XP`}
       style={({ pressed }) => [styles.card, { backgroundColor: theme.banner }, pressed && styles.pressed]}>
-      <View style={styles.art} pointerEvents="none" aria-hidden>
-        <View style={styles.crop}>
-          <Image source={theme.art.banner} contentFit="fill" style={[
-            styles.panorama, { left: theme.art.bannerLeft }, theme.art.bannerRow === 1 && styles.secondRow,
-          ]} />
-        </View>
-        <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+      <View style={styles.shade} pointerEvents="none" aria-hidden>
+        <Svg width="100%" height="100%">
           <Defs>
-            <LinearGradient id="fade" x1="0%" y1="0%" x2="100%" y2="0%">
-              <Stop offset="0" stopColor={theme.banner} />
-              <Stop offset="0.18" stopColor={theme.banner} stopOpacity={0.97} />
-              <Stop offset="0.48" stopColor={theme.banner} stopOpacity={0.46} />
-              <Stop offset="0.76" stopColor={theme.banner} stopOpacity={0} />
-              <Stop offset="1" stopColor={theme.banner} stopOpacity={0} />
+            <LinearGradient id="card" x1="0%" y1="0%" x2="100%" y2="0%">
+              <Stop offset="0" stopColor={theme.card} />
+              <Stop offset="1" stopColor={theme.banner} />
             </LinearGradient>
           </Defs>
-          <Rect width="100%" height="100%" fill="url(#fade)" />
+          <Rect width="100%" height="100%" fill="url(#card)" />
         </Svg>
       </View>
+      <Panorama art={theme.art} variant="banner" color={theme.banner} />
       <Text style={[styles.eyebrow, { color: theme.accent }]}>{difficulty.toUpperCase()}  ·  +{xp} XP</Text>
       <View style={styles.name}>
-        <Text style={[styles.title, { fontSize: theme.titleSize ?? 31 }]}>{path.title}</Text>
+        <Text style={[styles.title, { color: theme.text, fontSize: theme.titleSize ?? 31 }]}>{path.title}</Text>
         <JourneyIcon art={theme.art} name="expand" />
       </View>
-      <Text style={styles.count}>{completed} von {count} Missionen</Text>
-      <View style={styles.track}>
+      <Text style={[styles.count, { color: theme.count }]}>{completed} von {count} Missionen</Text>
+      <View style={[styles.track, { backgroundColor: theme.track }]}>
         <View style={[styles.fill, { backgroundColor: theme.accent, width: `${100 * completed / count}%` }]} />
       </View>
-      <View style={styles.outline} pointerEvents="none" />
-    </Pressable>
+      <View style={[styles.outline, { borderColor: theme.cardBorder }]} pointerEvents="none" />
+    </FeedbackButton>
   );
 }
 
@@ -75,7 +69,7 @@ type StopProps = Pick<Props, 'theme' | 'completed' | 'onStart'> & {
 };
 
 function MissionStop({ theme, index, position, completed, onStart, scale }: StopProps) {
-  const current = index === completed;
+  const current = !!onStart && index === completed;
   const done = index < completed;
   const label = String(index + 1).padStart(2, '0');
   const size = current ? 94 : 60;
@@ -83,19 +77,19 @@ function MissionStop({ theme, index, position, completed, onStart, scale }: Stop
   const top = (inset + spacing * position) * scale - size / 2;
   const side = position % 6 < 3 ? { right: 74 } : { left: 74 };
   return (
-    <Pressable accessibilityRole="button" disabled={index > completed}
+    <FeedbackButton accessibilityRole="button" disabled={!onStart || index > completed}
       accessibilityLabel={`Mission ${index + 1}, ${current ? 'verfügbar' : done ? 'wiederholen' : 'gesperrt'}`}
-      accessibilityState={{ disabled: index > completed }}
-      onPress={() => onStart(index)}
+      accessibilityState={{ disabled: !onStart || index > completed }}
+      onPress={() => onStart?.(index)}
       style={({ pressed }) => [styles.stop, {
         left, top, width: size, height: size, backgroundColor: current ? theme.banner : theme.background,
       }, pressed && styles.pressed]}>
       {current ? (
-        <View style={[styles.activeRing, { borderColor: theme.accent }]}>
+        <Reveal pop style={[styles.activeRing, { borderColor: theme.accent }]}>
           <View style={[styles.active, { backgroundColor: theme.accent }]}>
             <Text maxFontSizeMultiplier={1.5} style={[styles.activeNumber, { color: theme.background }]}>{label}</Text>
           </View>
-        </View>
+        </Reveal>
       ) : (
         <>
           <View style={[styles.ring, { borderColor: done ? theme.doneRing : theme.lockRing }]}>
@@ -106,7 +100,7 @@ function MissionStop({ theme, index, position, completed, onStart, scale }: Stop
           <Text maxFontSizeMultiplier={1.5} style={[styles.number, side, { color: theme.muted }]}>{label}</Text>
         </>
       )}
-    </Pressable>
+    </FeedbackButton>
   );
 }
 
@@ -125,8 +119,9 @@ function PathSection({ theme, first, count, continues, scale, completed, onStart
       <Svg width={referenceWidth * scale} height={height * scale} viewBox={`0 0 ${referenceWidth} ${height}`} aria-hidden>
         {Array.from({ length: dotCount }, (_, i) => {
           const position = (i + 1) / steps;
+          const done = first + position < completed;
           return <Circle key={i} cx={xAt(position)} cy={inset + position * spacing} r={1.8}
-            fill={first + position < completed ? theme.accent : theme.trail} />;
+            fill={done ? theme.accent : theme.trail} opacity={done ? 0.95 : 0.85} />;
         })}
       </Svg>
       {Array.from({ length: count }, (_, position) => (
@@ -146,6 +141,14 @@ function PathSection({ theme, first, count, continues, scale, completed, onStart
 export function JourneyPath(props: Props) {
   const { continent, completed, theme, onStart } = props;
   const { sections, missions } = paths[continent];
+  const groups = sections.map(section => ({
+    difficulty: section.difficulty, count: section.missions.length,
+  }));
+  // Keep the five-stop preview continuous until a short first stage is cleared.
+  if (groups.length > 1 && groups[0].count < 5 && completed < groups[0].count) {
+    groups[0].count += groups[1].count;
+    groups.splice(1, 1);
+  }
   const [viewport, setViewport] = useState({ width: referenceWidth, height: 0 });
   const [activeY, setActiveY] = useState<number>();
   const scale = viewport.width / referenceWidth;
@@ -161,19 +164,20 @@ export function JourneyPath(props: Props) {
   let first = 0;
   return (
     <ScrollView ref={scroll} showsVerticalScrollIndicator={false} style={styles.scroll}
-      onLayout={({ nativeEvent: { layout } }) => setViewport(layout)}>
+      onLayout={({ nativeEvent: { layout } }) => {
+        if (layout.width && layout.height) setViewport(layout);
+      }}>
       <ContinentCard {...props} />
-      {viewport.height > 0 && sections.map((section, index) => {
+      {viewport.height > 0 && groups.map(({ difficulty, count }, index) => {
         const start = first;
-        const count = section.missions.length;
         first += count;
         return (
-          <Fragment key={section.difficulty}>
+          <Fragment key={difficulty}>
             {index > 0 && (
               <View style={[styles.divider, { backgroundColor: theme.banner }]}>
                 <Text style={[styles.eyebrow, { color: theme.accent }]}>MISSIONEN {start + 1}–{start + count}</Text>
                 <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>
-                  {paths[continent].title} · {section.difficulty}
+                  {paths[continent].title} · {difficulty}
                 </Text>
                 <Text style={[styles.detail, { color: theme.muted }]}>
                   {completed < start
@@ -185,7 +189,7 @@ export function JourneyPath(props: Props) {
             <View onLayout={completed >= start && completed < first ? ({ nativeEvent: { layout } }) => {
               setActiveY(layout.y + (inset + (completed - start) * spacing) * scale);
             } : undefined}>
-              <PathSection theme={theme} first={start} count={count} continues={index < sections.length - 1}
+              <PathSection theme={theme} first={start} count={count} continues={index < groups.length - 1}
                 scale={scale} completed={completed} onStart={onStart} />
             </View>
           </Fragment>
@@ -205,17 +209,13 @@ const styles = StyleSheet.create({
     marginHorizontal: 17, marginTop: 16, minHeight: 148, paddingTop: 17, paddingBottom: 22,
     borderRadius: 21, boxShadow: '0 5px 9px #03051047',
   },
-  outline: { ...StyleSheet.absoluteFill, borderColor: '#FFFFFF24', borderWidth: 1, borderRadius: 21 },
-  art: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '50%', borderTopRightRadius: 21, borderBottomRightRadius: 21, overflow: 'hidden' },
-  // Keep the next row of the Figma image outside the card on narrow screens.
-  crop: { alignSelf: 'center', height: '100%', minWidth: '100%', aspectRatio: 178 / 148 },
-  panorama: { position: 'absolute', width: '319.49%', aspectRatio: 1.5, top: '-14.04%' },
-  secondRow: { transform: [{ translateY: '-50%' }] },
+  outline: { ...StyleSheet.absoluteFill, borderWidth: 1, borderRadius: 21 },
+  shade: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '50%', borderTopLeftRadius: 21, borderBottomLeftRadius: 21, overflow: 'hidden' },
   eyebrow: { marginLeft: 18, fontFamily: fonts.mono, fontSize: 12, lineHeight: 16 },
   name: { flexDirection: 'row', alignItems: 'center', marginLeft: 17, marginTop: 8, gap: 8 },
-  title: { fontFamily: fonts.display, lineHeight: 40, color: 'white', flexShrink: 1 },
-  count: { marginLeft: 19, marginTop: 8, fontFamily: fonts.display, fontSize: 15, lineHeight: 20, color: 'white' },
-  track: { marginLeft: 19, marginTop: 11, height: 6, width: '46.35%', borderRadius: 3, backgroundColor: '#FFFFFF38' },
+  title: { fontFamily: fonts.display, lineHeight: 40, flexShrink: 1 },
+  count: { marginLeft: 19, marginTop: 8, fontFamily: fonts.display, fontSize: 15, lineHeight: 20 },
+  track: { marginLeft: 19, marginTop: 11, height: 6, width: '46.35%', borderRadius: 3 },
   fill: { height: 6, borderRadius: 3 },
   stop: { ...centered, position: 'absolute' },
   activeRing: { ...centered, width: 92, height: 92, borderWidth: 1.5 },

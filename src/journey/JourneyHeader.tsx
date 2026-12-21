@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FeedbackButton } from '../Feedback';
 import type { StatusKind } from '../PlayerStatus';
 import { levelFor, localDay, streak } from '../progress';
 import { maxHearts, type Session } from '../quiz';
@@ -25,18 +26,18 @@ export function JourneyHeader({ theme, session, pathTitle, onChangePath, onStatu
   ] as const;
   return (
     <View style={[styles.header, compact && styles.compact]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Lernpfad wechseln, aktuell ${pathTitle}`}
+      <FeedbackButton accessibilityRole="button" accessibilityLabel={`Lernpfad wechseln, aktuell ${pathTitle}`}
         onPress={onChangePath} style={({ pressed }) => [styles.brand, pressed && styles.pressed]}>
         <JourneyIcon art={theme.art} name="crown" />
         <Text style={[styles.name, { color: theme.text }]}>GeoKing</Text>
-      </Pressable>
+      </FeedbackButton>
       <View style={styles.status}>
         {entries.map(({ name, value, label, width }) => (
-          <Pressable key={name} accessibilityRole="button" accessibilityLabel={label} onPress={() => onStatus(name)}
+          <FeedbackButton key={name} accessibilityRole="button" accessibilityLabel={label} onPress={() => onStatus(name)}
             style={({ pressed }) => [styles.item, { minWidth: compact ? 48 : width }, pressed && styles.pressed]}>
             <JourneyIcon art={theme.art} name={name} />
             <Text style={[styles.value, { color: theme.text }]}>{value}</Text>
-          </Pressable>
+          </FeedbackButton>
         ))}
       </View>
     </View>

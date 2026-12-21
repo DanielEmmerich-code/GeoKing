@@ -1,7 +1,8 @@
 import { useState, type Ref } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, type TextInputInstance, View } from 'react-native';
+import { StyleSheet, Text, TextInput, type TextInputInstance, View } from 'react-native';
+import { FeedbackButton } from './Feedback';
 import { Icon } from './Icon';
-import { colors } from './theme';
+import { entryColors as colors } from './theme';
 
 type FieldProps = {
   ref?: Ref<TextInputInstance>;
@@ -22,7 +23,7 @@ export function AuthField({ ref, kind, label, placeholder, onFocus, onSubmit, la
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <View style={[styles.row, focused && styles.focused]}>
-        <Icon name={kind} />
+        <Icon color={colors.muted} name={kind} />
         <TextInput
           ref={ref}
           accessibilityLabel={label}
@@ -44,14 +45,14 @@ export function AuthField({ ref, kind, label, placeholder, onFocus, onSubmit, la
           style={styles.input}
         />
         {password && (
-          <Pressable
+          <FeedbackButton
             accessibilityRole="button"
             accessibilityLabel={label + (visible ? ' verbergen' : ' anzeigen')}
             onPress={() => setVisible(!visible)}
             style={styles.toggle}
           >
-            <Icon name={visible ? 'eyeOff' : 'eye'} />
-          </Pressable>
+            <Icon color={colors.muted} name={visible ? 'eyeOff' : 'eye'} />
+          </FeedbackButton>
         )}
       </View>
     </View>
@@ -69,9 +70,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.outline,
-    borderRadius: 12,
+    borderRadius: 18,
   },
-  focused: { borderColor: colors.primary, boxShadow: '0 0 0 2px #4361EE33' },
+  focused: { borderColor: colors.primary, boxShadow: '0 0 0 2px #FFB27F33' },
   input: {
     flex: 1,
     minHeight: 48,

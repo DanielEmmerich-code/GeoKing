@@ -13,7 +13,6 @@ const paths = {
   eye: 'M1.5 12q10.5-16 21 0-10.5 16-21 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
   eyeOff: 'M3 3l18 18M9 5a12 12 0 0 1 13 7 17 17 0 0 1-3 4M6 6a17 17 0 0 0-4 6q6 10 15 6M10 10a3 3 0 0 0 4 4',
   arrow: 'M4 12h16m-7-7 7 7-7 7',
-  compass: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16 8l-2.5 5.5L8 16l2.5-5.5Z',
 };
 
 type IconProps = { name: keyof typeof paths; color?: string; size?: number };

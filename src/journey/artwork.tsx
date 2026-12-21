@@ -2,6 +2,13 @@ import { Image } from 'expo-image';
 import { View } from 'react-native';
 
 const sharedIcons = {
+  crown: [require('../../assets/design/europe/crown.svg'), 22],
+  lock: [require('../../assets/design/europe/lock.svg'), 22],
+  tasks: [require('../../assets/design/europe/tasks.svg'), 22],
+  user: [require('../../assets/design/europe/user.svg'), 22],
+  trophy: [require('../../assets/design/europe/trophy.svg'), 22],
+  close: [require('../../assets/design/picker/close.svg'), 18],
+  select: [require('../../assets/design/picker/select.svg'), 18],
   flame: [require('../../assets/design/europe/flame.svg'), 19],
   level: [require('../../assets/design/europe/level.svg'), 19],
   hearts: [require('../../assets/design/europe/heart.svg'), 19],
@@ -9,7 +16,7 @@ const sharedIcons = {
   done: [require('../../assets/design/europe/done.svg'), 22],
 } as const;
 
-type IconName = keyof typeof sharedIcons | 'crown' | 'lock' | 'home' | 'tasks' | 'user' | 'trophy';
+type IconName = keyof typeof sharedIcons | 'home';
 
 export function JourneyIcon({ art, name }: { art: JourneyArt; name: IconName }) {
   const [source, size] = art.icons[name];
@@ -23,7 +30,7 @@ type Illustration = { x: number; y: number; width: number; height: number; layer
 export type JourneyArt = {
   banner: number;
   bannerRow: 0 | 1;
-  bannerLeft: `${number}%`;
+  bannerColumn: 0 | 1 | 2;
   icons: Record<IconName, readonly [source: number, size: number]>;
   landmarks: Illustration[];
 };
@@ -34,19 +41,11 @@ const panorama = require('../../assets/design/europe/alps-castle.png');
 export const europeArt: JourneyArt = {
   banner: panorama,
   bannerRow: 0,
-  bannerLeft: '-3.25%',
-  icons: {
-    ...sharedIcons,
-    crown: [require('../../assets/design/europe/crown.svg'), 22],
-    lock: [require('../../assets/design/europe/lock.svg'), 22],
-    home: [require('../../assets/design/europe/home.svg'), 22],
-    tasks: [require('../../assets/design/europe/tasks.svg'), 22],
-    user: [require('../../assets/design/europe/user.svg'), 22],
-    trophy: [require('../../assets/design/europe/trophy.svg'), 22],
-  },
+  bannerColumn: 0,
+  icons: { ...sharedIcons, home: [require('../../assets/design/europe/home.svg'), 22] },
   landmarks: [
     {
-      x: 207, y: 26, width: 169, height: 141,
+      x: 207, y: 26, width: 169, height: 140.833,
       layers: [
         [require('../../assets/design/europe/seine.svg'), 16.9, 108.87, 136.139, 23.515],
         [require('../../assets/design/europe/paris-left.svg'), 18.78, 60.09, 38.495, 48.822],
@@ -57,7 +56,7 @@ export const europeArt: JourneyArt = {
       ],
     },
     {
-      x: 15, y: 257, width: 131, height: 108,
+      x: 15, y: 257, width: 131, height: 109.167,
       layers: [
         [require('../../assets/design/europe/windmill.svg'), 10.92, 16.74, 48.761, 66.228],
         [require('../../assets/design/europe/canal-left.svg'), 63.32, 33.48, 23.289, 49.489],
@@ -72,16 +71,8 @@ export const europeArt: JourneyArt = {
 export const asiaArt: JourneyArt = {
   banner: panorama,
   bannerRow: 0,
-  bannerLeft: '-109.74%',
-  icons: {
-    ...sharedIcons,
-    crown: [require('../../assets/design/asia/crown.svg'), 22],
-    lock: [require('../../assets/design/asia/lock.svg'), 22],
-    home: [require('../../assets/design/asia/home.svg'), 22],
-    tasks: [require('../../assets/design/asia/tasks.svg'), 22],
-    user: [require('../../assets/design/asia/user.svg'), 22],
-    trophy: [require('../../assets/design/asia/trophy.svg'), 22],
-  },
+  bannerColumn: 1,
+  icons: { ...sharedIcons, home: [require('../../assets/design/asia/home.svg'), 22] },
   landmarks: [
     {
       x: 202.5, y: 31.41, width: 175, height: 145.17,
@@ -115,16 +106,8 @@ export const asiaArt: JourneyArt = {
 export const africaArt: JourneyArt = {
   banner: panorama,
   bannerRow: 0,
-  bannerLeft: '-216.24%',
-  icons: {
-    ...sharedIcons,
-    crown: [require('../../assets/design/africa/crown.svg'), 22],
-    lock: [require('../../assets/design/africa/lock.svg'), 22],
-    home: [require('../../assets/design/africa/home.svg'), 22],
-    tasks: [require('../../assets/design/africa/tasks.svg'), 22],
-    user: [require('../../assets/design/africa/user.svg'), 22],
-    trophy: [require('../../assets/design/africa/trophy.svg'), 22],
-  },
+  bannerColumn: 2,
+  icons: { ...sharedIcons, home: [require('../../assets/design/africa/home.svg'), 22] },
   landmarks: [
     {
       x: 208.5, y: 36.39, width: 163, height: 135.216,
@@ -155,16 +138,8 @@ export const africaArt: JourneyArt = {
 export const northAmericaArt: JourneyArt = {
   banner: panorama,
   bannerRow: 1,
-  bannerLeft: '-3.25%',
-  icons: {
-    ...sharedIcons,
-    crown: [require('../../assets/design/north-america/crown.svg'), 22],
-    lock: [require('../../assets/design/north-america/lock.svg'), 22],
-    home: [require('../../assets/design/north-america/home.svg'), 22],
-    tasks: [require('../../assets/design/north-america/tasks.svg'), 22],
-    user: [require('../../assets/design/north-america/user.svg'), 22],
-    trophy: [require('../../assets/design/north-america/trophy.svg'), 22],
-  },
+  bannerColumn: 0,
+  icons: { ...sharedIcons, home: [require('../../assets/design/north-america/home.svg'), 22] },
   landmarks: [
     {
       x: 205.5, y: 33.9, width: 169, height: 140.193,
@@ -194,16 +169,8 @@ export const northAmericaArt: JourneyArt = {
 export const southAmericaArt: JourneyArt = {
   banner: panorama,
   bannerRow: 1,
-  bannerLeft: '-109.74%',
-  icons: {
-    ...sharedIcons,
-    crown: [require('../../assets/design/south-america/crown.svg'), 22],
-    lock: [require('../../assets/design/south-america/lock.svg'), 22],
-    home: [require('../../assets/design/south-america/home.svg'), 22],
-    tasks: [require('../../assets/design/south-america/tasks.svg'), 22],
-    user: [require('../../assets/design/south-america/user.svg'), 22],
-    trophy: [require('../../assets/design/south-america/trophy.svg'), 22],
-  },
+  bannerColumn: 1,
+  icons: { ...sharedIcons, home: [require('../../assets/design/south-america/home.svg'), 22] },
   landmarks: [
     {
       x: 203.5, y: 32.244, width: 173, height: 143.511,
@@ -235,16 +202,8 @@ export const southAmericaArt: JourneyArt = {
 export const oceaniaArt: JourneyArt = {
   banner: panorama,
   bannerRow: 1,
-  bannerLeft: '-216.24%',
-  icons: {
-    ...sharedIcons,
-    crown: [require('../../assets/design/oceania/crown.svg'), 22],
-    lock: [require('../../assets/design/oceania/lock.svg'), 22],
-    home: [require('../../assets/design/oceania/home.svg'), 22],
-    tasks: [require('../../assets/design/oceania/tasks.svg'), 22],
-    user: [require('../../assets/design/oceania/user.svg'), 22],
-    trophy: [require('../../assets/design/oceania/trophy.svg'), 22],
-  },
+  bannerColumn: 2,
+  icons: { ...sharedIcons, home: [require('../../assets/design/oceania/home.svg'), 22] },
   landmarks: [
     {
       x: 208.5, y: 36.392, width: 163, height: 135.216,
