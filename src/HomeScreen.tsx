@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Brand } from './Brand';
+import { ProfileAvatar } from './avatar/ProfileAvatar';
 import { Icon } from './Icon';
 import { MissionPath } from './MissionPath';
 import { PlayerStatus, type StatusKind } from './PlayerStatus';
@@ -31,7 +32,7 @@ function Preview({ tab, pathTitle, completed, xp }: Progress & { tab: Exclude<Ta
   if (tab === 'user') {
     return (
       <View style={styles.card}>
-        <Icon name="user" size={36} color={colors.primary} />
+        <ProfileAvatar />
         <Text style={styles.heading}>Dein Lernprofil</Text>
         <Text style={styles.label}>{pathTitle} · {xp} XP</Text>
         {pathIds.map(id => (
