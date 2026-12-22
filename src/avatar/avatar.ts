@@ -30,9 +30,24 @@ export function readAvatar(raw: string | null): AvatarConfig {
   }
 }
 
-// The cap and beanie use trimmed hair sprites. Removing either restores the full style.
-export function avatarLayers({ skin, outfit, hair, headwear }: AvatarConfig) {
-  const under = { curls: 'curlsUnder', part: 'partUnder', crop: 'cropUnder' } as const;
-  const base = ['dusk', skin, outfit, 'expression'] as const;
-  return headwear === 'none' ? [...base, hair] as const : [...base, under[hair], headwear] as const;
+// Each base is a whole portrait. Figma 128:159 is the unmodified amber base.
+// The two optional overlays cover only the selected hair/headwear and outfit.
+const headLayers = {
+  cap: { curls: null, part: 'partCap', crop: 'cropCap' },
+  none: { curls: 'curls', part: 'part', crop: 'crop' },
+  beanie: { curls: 'curlsBeanie', part: 'partBeanie', crop: 'cropBeanie' },
+} as const;
+
+type Skin = AvatarConfig['skin'];
+type Overlay = Exclude<AvatarConfig['outfit'] | {
+  [H in AvatarConfig['headwear']]: (typeof headLayers)[H][AvatarConfig['hair']]
+}[AvatarConfig['headwear']], 'hoodie' | null>;
+export type Sprite = Skin | `${Skin}-${Overlay}`;
+
+export function avatarLayers({ skin, outfit, hair, headwear }: AvatarConfig): Sprite[] {
+  const head = headLayers[headwear][hair];
+  const layers: Sprite[] = [skin];
+  if (head) layers.push(`${skin}-${head}`);
+  if (outfit !== 'hoodie') layers.push(`${skin}-${outfit}`);
+  return layers;
 }

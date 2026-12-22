@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,12 +12,19 @@ test('invalid saved fields fall back independently', () => {
     { ...defaultAvatar, hair: 'part' });
 });
 
-test('headwear uses trimmed hair and removal restores full hair', () => {
+test('default uses the original Figma export without any overlays', () => {
+  assert.deepEqual(avatarLayers(defaultAvatar), ['amber']);
+  const png = readFileSync(new URL('../assets/avatar/amber.png', import.meta.url));
+  assert.equal(createHash('sha256').update(png).digest('hex'),
+    '082e8cc6863d3971dad9b7aeccb7560bd520e0bb5bb0405ce5313cf584ce97e6');
+});
+
+test('removing headwear restores the selected hair without changing the outfit', () => {
   for (const hair of Object.keys(options.hair)) {
-    const config = { ...defaultAvatar, hair };
-    assert.deepEqual(avatarLayers(config).slice(-2), [hair + 'Under', 'cap']);
-    assert.deepEqual(avatarLayers({ ...config, headwear: 'beanie' }).slice(-2), [hair + 'Under', 'beanie']);
-    assert.equal(avatarLayers({ ...config, headwear: 'none' }).at(-1), hair);
+    const config = { ...defaultAvatar, hair, outfit: 'jersey' };
+    assert.deepEqual(avatarLayers({ ...config, headwear: 'none' }), ['amber', 'amber-' + hair, 'amber-jersey']);
+    assert.deepEqual(avatarLayers({ ...config, headwear: 'beanie' }),
+      ['amber', 'amber-' + hair + 'Beanie', 'amber-jersey']);
   }
 });
 
@@ -34,11 +42,11 @@ test('all 81 avatars round-trip and reference matching square PNG layers', () =>
           for (const layer of layers) sprites.add(layer);
         }
   assert.equal(combos.size, 81);
-  assert.equal(sprites.size, 16);
+  assert.equal(sprites.size, 33);
   for (const layer of sprites) {
     const png = readFileSync(new URL('../assets/avatar/' + layer + '.png', import.meta.url));
     assert.equal(png.toString('ascii', 1, 4), 'PNG');
-    assert.equal(png.readUInt32BE(16), 768);
-    assert.equal(png.readUInt32BE(20), 768);
+    assert.equal(png.readUInt32BE(16), 336);
+    assert.equal(png.readUInt32BE(20), 336);
   }
 });
