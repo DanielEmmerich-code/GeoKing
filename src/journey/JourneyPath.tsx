@@ -4,26 +4,23 @@ import { FeedbackButton, Reveal } from '../Feedback';
 import { Panorama } from './Panorama';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { paths, type PathId } from '../flags';
-import { JourneyIcon, Landmark } from './artwork';
+import { JourneyIcon, Landmark, landmarksForBend } from './artwork';
 import { fonts, type JourneyTheme } from './theme';
 
 type Props = {
   theme: JourneyTheme;
   continent: PathId;
   completed: number;
-  xp: number;
   onChooseContinent: () => void;
   onStart?: (index: number) => void;
 };
 
-function ContinentCard({ theme, continent, completed, xp, onChooseContinent }: Omit<Props, 'onStart'>) {
+function ContinentCard({ theme, continent, completed, onChooseContinent }: Omit<Props, 'onStart'>) {
   const path = paths[continent];
   const count = path.missions.length;
-  const section = path.sectionFor(completed);
-  const difficulty = section === path.sections[0] ? 'Einfach' : section.difficulty;
   return (
     <FeedbackButton accessibilityRole="button" onPress={onChooseContinent}
-      accessibilityLabel={`Kontinent wechseln, ${path.title}, ${difficulty}, ${completed} von ${count} Missionen, ${xp} XP`}
+      accessibilityLabel={`Kontinent wechseln, ${path.title}, ${completed} von ${count} Missionen`}
       style={({ pressed }) => [styles.card, { backgroundColor: theme.banner }, pressed && styles.pressed]}>
       <View style={styles.shade} pointerEvents="none" aria-hidden>
         <Svg width="100%" height="100%">
@@ -37,7 +34,6 @@ function ContinentCard({ theme, continent, completed, xp, onChooseContinent }: O
         </Svg>
       </View>
       <Panorama art={theme.art} variant="banner" color={theme.banner} />
-      <Text style={[styles.eyebrow, { color: theme.accent }]}>{difficulty.toUpperCase()}  ·  +{xp} XP</Text>
       <View style={styles.name}>
         <Text style={[styles.title, { color: theme.text, fontSize: theme.titleSize ?? 31 }]}>{path.title}</Text>
         <JourneyIcon art={theme.art} name="expand" />
@@ -114,6 +110,7 @@ type SectionProps = Pick<Props, 'theme' | 'completed' | 'onStart'> & {
 function PathSection({ theme, first, count, continues, scale, completed, onStart }: SectionProps) {
   const height = 2 * inset + (count - 1) * spacing;
   const dotCount = (count - 1) * steps + (continues ? 7 : 0);
+  const { landmarks } = theme.art;
   return (
     <View style={{ height: height * scale }}>
       <Svg width={referenceWidth * scale} height={height * scale} viewBox={`0 0 ${referenceWidth} ${height}`} aria-hidden>
@@ -124,15 +121,15 @@ function PathSection({ theme, first, count, continues, scale, completed, onStart
             fill={done ? theme.accent : theme.trail} opacity={done ? 0.95 : 0.85} />;
         })}
       </Svg>
+      {Array.from({ length: Math.ceil(count / 6) }, (_, bend) => {
+        const position = bend * 6;
+        return landmarksForBend(landmarks, first + position, count - position).map((art, i) => (
+          <Landmark key={i} art={art} scale={scale} top={(inset + position * spacing) * scale} />
+        ));
+      })}
       {Array.from({ length: count }, (_, position) => (
-        <Fragment key={position}>
-          {position % 6 === 0 && theme.art.landmarks.map((art, i) => (
-            position + (i === 0 ? 1 : 3) < count &&
-              <Landmark key={i} art={art} scale={scale} top={(inset + position * spacing) * scale} />
-          ))}
-          <MissionStop theme={theme} index={first + position} position={position} scale={scale}
-            completed={completed} onStart={onStart} />
-        </Fragment>
+        <MissionStop key={position} theme={theme} index={first + position} position={position} scale={scale}
+          completed={completed} onStart={onStart} />
       ))}
     </View>
   );
@@ -206,13 +203,13 @@ const centered = { alignItems: 'center', justifyContent: 'center', borderRadius:
 const styles = StyleSheet.create({
   scroll: { flex: 1, marginBottom: 18 },
   card: {
-    marginHorizontal: 17, marginTop: 16, minHeight: 148, paddingTop: 17, paddingBottom: 22,
+    marginHorizontal: 17, marginTop: 16, minHeight: 148, paddingVertical: 16, justifyContent: 'center',
     borderRadius: 21, boxShadow: '0 5px 9px #03051047',
   },
   outline: { ...StyleSheet.absoluteFill, borderWidth: 1, borderRadius: 21 },
   shade: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '50%', borderTopLeftRadius: 21, borderBottomLeftRadius: 21, overflow: 'hidden' },
   eyebrow: { marginLeft: 18, fontFamily: fonts.mono, fontSize: 12, lineHeight: 16 },
-  name: { flexDirection: 'row', alignItems: 'center', marginLeft: 17, marginTop: 8, gap: 8 },
+  name: { flexDirection: 'row', alignItems: 'center', marginLeft: 17, gap: 8 },
   title: { fontFamily: fonts.display, lineHeight: 40, flexShrink: 1 },
   count: { marginLeft: 19, marginTop: 8, fontFamily: fonts.display, fontSize: 15, lineHeight: 20 },
   track: { marginLeft: 19, marginTop: 11, height: 6, width: '46.35%', borderRadius: 3 },

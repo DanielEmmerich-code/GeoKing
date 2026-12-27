@@ -1,16 +1,22 @@
-import { useEffect, type Dispatch } from 'react';
+import { Image } from 'expo-image';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useRef, type Dispatch } from 'react';
 import {
-  AccessibilityInfo, BackHandler, Image, Platform, ScrollView, StyleSheet,
-  Text, View,
+  AccessibilityInfo, BackHandler, Platform, ScrollView, type ScrollViewInstance,
+  StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FeedbackButton, Reveal } from './Feedback';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { flags, paths, type CountryId } from './flags';
-import { HeartButton } from './PlayerStatus';
-import { flagImages } from './flagImages';
+import { AnswerGrid } from './AnswerGrid';
+import { FlagDeck, useCardTurn } from './FlagDeck';
+import { flags, paths } from './flags';
 import { Icon } from './Icon';
-import { xpPerFlag, type Action, type Session } from './quiz';
+import { fonts, palettes, statusColors } from './journey/theme';
+import { coinsPerMission, maxHearts, xpPerFlag, type Action, type Session } from './quiz';
 import { colors } from './theme';
+
+const theme = palettes.dark;
+const gold = '#FFCC86';
 
 type Props = {
   round: NonNullable<Session['round']>;
@@ -20,19 +26,17 @@ type Props = {
   onStart: (index: number) => void;
 };
 
-function Flag({ id }: { id: CountryId }) {
-  const { source, ratio } = flagImages[id];
-  return (
-    <Reveal style={[styles.flag, id !== 'NP' && styles.flagShadow, { aspectRatio: ratio }]}>
-      <Image
-        key={id} source={source} resizeMode="contain" style={{ width: '100%', height: '100%' }}
-        accessible accessibilityRole="image" accessibilityLabel={flags[id].description}
-      />
-    </Reveal>
-  );
-}
-
 export function QuizScreen({ round, dispatch, hearts, onHearts, onStart }: Props) {
+  const { turn, animate } = useCardTurn();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const top = Math.max(46, insets.top);
+  const available = height - top - insets.bottom;
+  const column = Math.min(480, width - insets.left - insets.right);
+  // Reserve space for the header and the action, then compress the gaps on shorter screens.
+  const scale = Math.min(1.15, column / 393, Math.max(0.69, (available - 166) / 511));
+  const spacing = Math.max(0.18, Math.min(scale, (available - 132 - 511 * scale) / 129));
   const { questions, index, selected, initialCount, firstTryCorrect, reviewCorrect } = round;
   const answered = selected !== null;
   const question = questions[index];
@@ -42,8 +46,8 @@ export function QuizScreen({ round, dispatch, hearts, onHearts, onStart }: Props
   const count = review ? retries : initialCount;
   const step = `${review ? 'Wiederholung' : 'Frage'} ${position + 1} von ${count}`;
   const xp = firstTryCorrect * xpPerFlag;
-  const result = `${firstTryCorrect} von ${initialCount} auf Anhieb richtig · +${xp} XP`;
-  const feedback = !question ? result : selected === question.id
+  const result = `${firstTryCorrect} von ${initialCount} auf Anhieb richtig`;
+  const feedback = !question ? `${result}. +${xp} XP, +${coinsPerMission} Münzen.` : selected === question.id
     ? 'Richtig.'
     : `Falsch. Die richtige Antwort ist ${flags[question.id].name}.`;
   const missionNumber = round.missionIndex + 1;
@@ -52,6 +56,16 @@ export function QuizScreen({ round, dispatch, hearts, onHearts, onStart }: Props
   const nextSection = missionNumber < path.missions.length ? path.sectionFor(missionNumber) : null;
   const paused = hearts === 0 && index + 1 < questions.length;
   const nextLabel = paused ? 'Keine Herzen mehr' : index + 1 === questions.length ? 'Ergebnis' : 'Weiter';
+
+  function advance() {
+    if (paused) return onHearts();
+    if (questions[index + 1]) animate();
+    dispatch({ type: 'next' });
+  }
+
+  useEffect(() => {
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [index, missionNumber]);
 
   useEffect(() => {
     const handler = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -68,67 +82,47 @@ export function QuizScreen({ round, dispatch, hearts, onHearts, onStart }: Props
   }, [answered, question, feedback]);
 
   return (
-    <SafeAreaView style={styles.page}>
-      <ScrollView
-        key={`${round.missionIndex}-${index}`}
-        contentContainerStyle={[styles.content, !question && styles.center]}
-      >
+    <SafeAreaView edges={['left', 'right']} style={styles.page}>
+      <StatusBar style="light" />
+      <ScrollView ref={scroll} showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.content, {
+          width: column, paddingTop: top + 8, paddingBottom: insets.bottom,
+          paddingHorizontal: Math.min(24, column * 0.065),
+        }, !question && styles.center]}>
         {question ? (
           <>
             <View style={styles.header}>
-              <FeedbackButton
-                accessibilityRole="button" accessibilityLabel="Zurück zum Lernpfad"
-                onPress={() => dispatch({ type: 'exit' })} style={styles.back}
-              >
-                <Icon name="arrow" color={colors.text} />
+              <FeedbackButton accessibilityRole="button" accessibilityLabel="Zurück zum Lernpfad"
+                onPress={() => dispatch({ type: 'exit' })} style={styles.back}>
+                <Image source={require('../assets/design/topics/back.svg')} accessible={false} style={styles.arrow} />
               </FeedbackButton>
-              <View style={styles.progress}>
-                <View style={styles.header}>
-                  <Text style={styles.step} accessibilityLiveRegion="polite">{step}</Text>
-                  <Text style={styles.xp}>{xp} XP</Text>
-                </View>
-                <View style={styles.steps} accessible={false}>
-                  {Array.from({ length: count }, (_, i) => (
-                    <View key={i} style={[styles.segment, i <= position && styles.filled]} />
-                  ))}
-                </View>
-              </View>
-              <HeartButton hearts={hearts} onPress={onHearts} />
+              <Text style={[styles.step, column < 365 && styles.smallStep]}
+                accessibilityLiveRegion="polite" accessibilityLabel={step}>
+                {review && column < 365 ? `Wdh. ${position + 1} von ${count}` : step}
+              </Text>
+              <Text style={styles.xp}>{xp} XP</Text>
+              <FeedbackButton accessibilityRole="button" accessibilityLabel={`Herzen, ${hearts} von ${maxHearts}`}
+                onPress={onHearts} style={styles.hearts}>
+                <Image source={require('../assets/design/quiz/heart.svg')} accessible={false} style={styles.heart} />
+                <Text style={styles.value}>{hearts}</Text>
+              </FeedbackButton>
             </View>
-            <Text accessibilityRole="header" style={styles.title}>Zu welchem Land gehört diese Flagge?</Text>
-            <Flag id={question.id} />
-            {[0, 2].map(start => (
-              <View key={start} style={styles.row}>
-                {question.options.slice(start, start + 2).map(id => {
-                  const solution = answered && id === question.id;
-                  const wrong = id === selected && !solution;
-                  const fill = solution ? colors.success : wrong ? colors.error : null;
-                  return (
-                    <FeedbackButton
-                      key={id}
-                      accessibilityRole="button"
-                      accessibilityState={{ disabled: answered, selected: id === selected }}
-                      accessibilityLabel={flags[id].name + (solution ? ', richtig' : wrong ? ', falsch' : '')}
-                      disabled={answered}
-                      onPress={() => dispatch({ type: 'select', id, now: Date.now() })}
-                      style={({ pressed }) => [
-                        styles.answer, pressed && styles.highlight,
-                        fill && { backgroundColor: fill, borderColor: fill },
-                      ]}
-                    >
-                      <Text style={[styles.name, fill && styles.marked]}>{flags[id].name}</Text>
-                    </FeedbackButton>
-                  );
-                })}
-              </View>
-            ))}
+            <View style={[styles.steps, { marginBottom: 45 * spacing }]} accessible={false}>
+              {Array.from({ length: count }, (_, i) => (
+                <View key={i} style={[styles.segment, i <= position && styles.filled]} />
+              ))}
+            </View>
+            <FlagDeck index={index} questions={questions} turn={turn} scale={scale} />
+            <Text accessibilityRole="header" style={[styles.prompt, {
+              marginTop: 33 * spacing, marginBottom: 51 * spacing,
+              fontSize: 31 * scale, lineHeight: 35 * scale, letterSpacing: -0.95 * scale,
+            }]}>{'Zu welchem Land\ngehört diese Flagge?'}</Text>
+            <AnswerGrid question={question} selected={selected} scale={scale} turn={turn}
+              onSelect={id => dispatch({ type: 'select', id, now: Date.now() })} />
             {answered && (
-              <FeedbackButton
-                accessibilityRole="button"
-                accessibilityLabel={`${nextLabel}. ${feedback}`}
-                style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-                onPress={paused ? onHearts : () => dispatch({ type: 'next' })}
-              >
+              <FeedbackButton accessibilityRole="button" accessibilityLabel={`${nextLabel}. ${feedback}`}
+                style={({ pressed }) => [styles.button, styles.next, pressed && styles.pressed]}
+                onPress={advance}>
                 <Text style={styles.buttonText}>{nextLabel}</Text>
               </FeedbackButton>
             )}
@@ -138,6 +132,13 @@ export function QuizScreen({ round, dispatch, hearts, onHearts, onStart }: Props
             <Reveal pop style={styles.badge}><Icon name="trophy" size={40} color={colors.text} /></Reveal>
             <Text accessibilityRole="header" style={styles.result}>Mission {missionNumber} abgeschlossen</Text>
             <Text accessibilityLiveRegion="polite" style={styles.title}>{result}</Text>
+            <View style={styles.rewards}>
+              <Text style={styles.xp}>+{xp} XP</Text>
+              <View style={styles.coins}>
+                <Image source={require('../assets/design/coin.svg')} accessible={false} style={styles.coin} />
+                <Text style={styles.rewardText}>+{coinsPerMission} Münzen</Text>
+              </View>
+            </View>
             <Text style={styles.detail}>
               {retries === 0
                 ? 'Alle Flaggen auf Anhieb erkannt!'
@@ -175,44 +176,39 @@ export function QuizScreen({ round, dispatch, hearts, onHearts, onStart }: Props
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.background },
-  content: {
-    width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20,
-    paddingTop: 8, paddingBottom: 24, gap: 12,
-  },
-  center: { flexGrow: 1, justifyContent: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  back: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '180deg' }] },
-  step: { flexShrink: 1, fontSize: 15, fontWeight: '600', textAlign: 'center', color: colors.muted },
-  xp: { fontWeight: '700', fontSize: 17, color: colors.primary },
-  progress: { flex: 1, gap: 6 },
-  steps: { flexDirection: 'row', gap: 4 },
-  segment: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.divider },
-  filled: { backgroundColor: colors.primary },
-  title: { color: colors.text, fontSize: 22, fontWeight: '600', textAlign: 'center' },
-  flag: {
-    alignSelf: 'center', width: '64%', maxWidth: 204, marginVertical: 8,
-  },
-  flagShadow: {
-    boxShadow: '0 0 0 1px #15213B26, 0 4px 12px #15213B18',
-  },
-  row: { flexDirection: 'row', gap: 12 },
-  answer: {
-    flex: 1, minHeight: 56, justifyContent: 'center',
-    padding: 8, backgroundColor: colors.surface,
-    borderWidth: 1, borderColor: colors.outline, borderRadius: 16,
-  },
-  highlight: { backgroundColor: colors.primarySoft },
-  name: { color: colors.text, fontWeight: '600', fontSize: 17, textAlign: 'center' },
-  marked: { color: colors.surface },
+  page: { flex: 1, backgroundColor: theme.background },
+  content: { alignSelf: 'center' },
+  center: { flexGrow: 1, justifyContent: 'center', gap: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
+  back: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginLeft: -14, marginRight: 7 },
+  arrow: { width: 19.3, height: 15.4667, transform: [{ rotate: '180deg' }] },
+  step: { flex: 1, fontFamily: fonts.display, fontSize: 17, lineHeight: 24, letterSpacing: -0.25, color: theme.text },
+  smallStep: { fontSize: 15 },
+  xp: { fontFamily: fonts.display, fontSize: 16, lineHeight: 24, color: gold },
+  hearts: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 20, minWidth: 53, minHeight: 48 },
+  heart: { width: 22, height: 22 },
+  value: { fontFamily: fonts.display, fontSize: 17, lineHeight: 24, color: theme.text },
+  steps: { flexDirection: 'row', gap: 6, marginTop: 11 },
+  segment: { flex: 1, height: 5, borderRadius: 2.5, backgroundColor: theme.divider },
+  filled: { backgroundColor: gold },
+  prompt: { fontFamily: fonts.display, marginHorizontal: -10, textAlign: 'center', color: theme.text },
+  next: { marginTop: 12 },
   button: {
-    minHeight: 52, borderRadius: 12, padding: 12, marginTop: 4,
-    backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center',
+    minHeight: 48, borderRadius: 16, padding: 12, backgroundColor: gold,
+    alignItems: 'center', justifyContent: 'center',
   },
-  buttonText: { color: colors.surface, fontSize: 17, fontWeight: '700', textAlign: 'center' },
-  pressed: { backgroundColor: colors.primaryShadow },
-  badge: { alignSelf: 'center', padding: 20, borderRadius: 40, backgroundColor: colors.reward, marginBottom: 8 },
-  result: { color: colors.text, fontSize: 28, fontWeight: '700', textAlign: 'center' },
-  detail: { color: colors.muted, fontSize: 15, textAlign: 'center', marginBottom: 16 },
+  buttonText: { color: theme.background, fontSize: 17, fontFamily: fonts.display, textAlign: 'center' },
+  pressed: { opacity: 0.8 },
+  badge: { alignSelf: 'center', padding: 20, borderRadius: 40, backgroundColor: gold, marginBottom: 8 },
+  rewards: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 14 },
+  coins: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFD27514',
+    borderWidth: 1, borderColor: '#FFD27540', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 22,
+  },
+  coin: { width: 23, height: 23 },
+  rewardText: { fontFamily: fonts.display, fontSize: 16, color: statusColors.coins },
+  result: { color: theme.text, fontSize: 28, fontFamily: fonts.display, textAlign: 'center' },
+  title: { color: theme.text, fontSize: 22, fontFamily: fonts.display, textAlign: 'center' },
+  detail: { color: theme.muted, fontSize: 15, textAlign: 'center', marginBottom: 16 },
   again: { minHeight: 48, justifyContent: 'center', alignItems: 'center' },
 });

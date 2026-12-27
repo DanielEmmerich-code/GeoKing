@@ -1,103 +1,57 @@
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View, useWindowDimensions, type ViewInstance } from 'react-native';
 import { FeedbackButton, Reveal } from './Feedback';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Brand } from './Brand';
+import { AccountScreen } from './AccountScreen';
+import { CoinFlight } from './CoinFlight';
+import { canClaimDailyBonus } from './daily';
+import { DailyMissions } from './DailyMissions';
+import { DuelScreen } from './DuelScreen';
 import { Icon } from './Icon';
-import { PlayerStatus, type StatusKind } from './PlayerStatus';
-import { pathIds, paths, type PathId } from './flags';
+import type { StatusKind } from './PlayerStatus';
+import type { PathId } from './flags';
 import { JourneyIcon } from './journey/artwork';
 import { ContinentPicker } from './journey/ContinentPicker';
 import { JourneyHeader } from './journey/JourneyHeader';
 import { JourneyPath } from './journey/JourneyPath';
 import { fonts, journeyFonts, pathTheme } from './journey/theme';
 import { initialSession, type Session } from './quiz';
-import { colors } from './theme';
+import { ShopScreen } from './shop/ShopScreen';
+import type { ShopAction } from './shop/catalog';
+import type { Billing } from './shop/useBilling';
 
 const tabs = [
   { id: 'home', title: 'Start' },
   { id: 'tasks', title: 'Tagesmissionen' },
+  { id: 'duel', title: 'Duell' },
+  { id: 'shop', title: 'Shop' },
   { id: 'user', title: 'Konto' },
-  { id: 'trophy', title: 'Rangliste' },
 ] as const;
-type Tab = typeof tabs[number]['id'];
-
-const ranking = [
-  { name: 'Mila', points: 150 },
-  { name: 'Noah', points: 120 },
-  { name: 'Lina', points: 95 },
-  { name: 'Du', points: 80 },
-  { name: 'Alex', points: 60 },
-];
-
-type Progress = Pick<Session, 'completed' | 'xp'>;
-
-function Preview({ tab, pathTitle, completed, xp }: Progress & { tab: Exclude<Tab, 'home'>; pathTitle: string }) {
-  if (tab === 'user') {
-    return (
-      <View style={styles.card}>
-        <Icon name="user" size={36} color={colors.primary} />
-        <Text style={styles.heading}>Dein Lernprofil</Text>
-        <Text style={styles.label}>{pathTitle} · {xp} XP</Text>
-        {pathIds.map(id => (
-          <Text key={id} style={styles.note}>
-            {paths[id].title} · {completed[id]} von {paths[id].missions.length} Missionen
-          </Text>
-        ))}
-      </View>
-    );
-  }
-  if (tab === 'tasks') {
-    const total = pathIds.reduce((sum, id) => sum + completed[id], 0);
-    const tasks = [
-      { title: 'Schließe 3 Missionen ab', value: Math.min(total, 3), target: 3 },
-      { title: 'Sammle 100 XP', value: Math.min(xp, 100), target: 100 },
-      { title: 'Lerne 10 Minuten', value: 4, target: 10 },
-    ];
-    return tasks.map(({ title, value, target }) => (
-      <View key={title} style={styles.card}>
-        <Text style={styles.label}>{title}</Text>
-        <View style={styles.row}>
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${100 * value / target}%` }]} />
-          </View>
-          <Text style={styles.note}>{value} / {target}</Text>
-        </View>
-      </View>
-    ));
-  }
-  return (
-    <View style={styles.card}>
-      <Text style={styles.heading}>Diese Woche</Text>
-      {ranking.map(({ name, points }, index) => (
-        <View key={name} style={[styles.row, styles.rank, name === 'Du' && styles.highlight]}>
-          <Text style={styles.note}>{index + 1}.</Text>
-          <Text style={[styles.label, styles.grow]}>{name}</Text>
-          <Text style={styles.note}>{points} Punkte</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
 
 type HomeProps = {
+  billing: Billing;
+  onShopAction: (action: ShopAction) => void;
   session: Session;
   onStatus: (kind: StatusKind) => void;
+  onClaimBonus: () => void;
   storageError: boolean;
   pathTitle: string;
   onChangePath: () => void;
   continent: PathId;
   onChangeContinent: (id: PathId) => void;
-  onStart?: (index: number) => void;
+  onStart?: (index: number, pathId?: PathId) => void;
 };
 
 export function HomeScreen({
-  pathTitle, onChangePath, continent, onChangeContinent, onStart, session, onStatus, storageError,
+  billing, onShopAction,
+  pathTitle, onChangePath, continent, onChangeContinent, onStart, session, onStatus, onClaimBonus, storageError,
 }: HomeProps) {
+  const bonusIcon = useRef<ViewInstance>(null);
+  const balanceIcon = useRef<ViewInstance>(null);
+  const bonusReady = canClaimDailyBonus(session);
   const completed = onStart ? session.completed : initialSession.completed;
-  const { xp } = session;
   const [active, setActive] = useState<typeof tabs[number]>(tabs[0]);
   const [choosingContinent, setChoosingContinent] = useState(false);
   const closePicker = () => setChoosingContinent(false);
@@ -105,72 +59,64 @@ export function HomeScreen({
   const showLabels = width / fontScale >= 320;
   const { bottom } = useSafeAreaInsets();
   const [loaded, fontError] = useFonts(journeyFonts);
-  const theme = active.id === 'home' ? pathTheme(continent, 'dark') : null;
+  const theme = pathTheme(continent, 'dark');
   const pathProps = {
-    continent, completed: completed[continent], xp: onStart ? xp : 0, onStart, onChooseContinent: () => setChoosingContinent(true),
+    continent, completed: completed[continent], onStart, onChooseContinent: () => setChoosingContinent(true),
   };
-  if (theme && !loaded && !fontError) {
+  if (!loaded && !fontError) {
     return <ActivityIndicator style={[styles.page, { backgroundColor: theme.background }]} color={theme.accent} />;
   }
   return (
-    <SafeAreaView edges={theme && !choosingContinent ? ['left', 'top', 'right'] : undefined}
-      style={[styles.page, theme && { backgroundColor: theme.background }]}>
-      {theme ? (
-        <View style={styles.journey}>
-          <StatusBar style="light" />
-          <JourneyHeader theme={theme} session={session} pathTitle={pathTitle}
-            onChangePath={onChangePath} onStatus={onStatus} />
-          {storageError && <Text style={[styles.caption, { color: theme.text }]}>Fortschritt nur in dieser Sitzung verfügbar.</Text>}
-          {!onStart && !choosingContinent && (
-            <FeedbackButton accessibilityRole="button" onPress={onChangePath} style={styles.preview}>
-              <Text style={{ color: theme.text, fontFamily: fonts.display }}>{pathTitle} · Vorschau</Text>
-              <Text style={{ color: theme.accent, fontFamily: fonts.display }}>Thema wechseln</Text>
-            </FeedbackButton>
-          )}
+    <SafeAreaView edges={!choosingContinent ? ['left', 'top', 'right'] : undefined}
+      style={[styles.page, { backgroundColor: theme.background }]}>
+      <View style={styles.journey}>
+        <StatusBar style="light" />
+        <JourneyHeader theme={theme} session={session} pathTitle={pathTitle} balanceIcon={balanceIcon}
+          onChangePath={onChangePath} onStatus={onStatus} />
+        {storageError && <Text style={[styles.caption, { color: theme.text }]}>Fortschritt nur in dieser Sitzung verfügbar.</Text>}
+        {active.id === 'home' && !onStart && !choosingContinent && (
+          <FeedbackButton accessibilityRole="button" onPress={onChangePath} style={styles.preview}>
+            <Text style={{ color: theme.text, fontFamily: fonts.display }}>{pathTitle} · Vorschau</Text>
+            <Text style={{ color: theme.accent, fontFamily: fonts.display }}>Thema wechseln</Text>
+          </FeedbackButton>
+        )}
+        {active.id === 'tasks' ? (
+          <Reveal key="tasks" style={styles.path}>
+            <DailyMissions theme={theme} session={session} continent={continent}
+              bonusIcon={bonusIcon} onClaimBonus={bonusReady ? onClaimBonus : undefined}
+              onStart={onStart} onChangePath={onChangePath} />
+          </Reveal>
+        ) : active.id === 'user' ? (
+          <Reveal key="user" style={styles.path}>
+            <AccountScreen theme={theme} session={session} />
+          </Reveal>
+        ) : active.id === 'shop' ? (
+          <Reveal key="shop" style={styles.path}>
+            <ShopScreen theme={theme} session={session} billing={billing} onAction={onShopAction} storageError={storageError} />
+          </Reveal>
+        ) : active.id === 'duel' ? (
+          <Reveal key="duel" style={choosingContinent ? styles.hidden : styles.path}>
+            <DuelScreen theme={theme} continent={continent} companion={session.inventory.equipped} onChooseContinent={pathProps.onChooseContinent} />
+          </Reveal>
+        ) : (
           <Reveal key={continent} style={choosingContinent ? styles.hidden : styles.path}>
             <JourneyPath theme={theme} {...pathProps} />
           </Reveal>
-          {choosingContinent && (
-            <Reveal style={styles.path}>
-              <ContinentPicker theme={theme} continent={continent} completed={completed}
-                onSelect={onChangeContinent} onClose={closePicker} />
-            </Reveal>
-          )}
-        </View>
-      ) : (
-        <>
-          <PlayerStatus session={session} onOpen={onStatus} />
-          <ScrollView key={active.id} contentContainerStyle={styles.content}>
-            {storageError && <Text style={styles.note}>Fortschritt nur in dieser Sitzung verfügbar.</Text>}
-            <View style={styles.header}>
-              <Brand color={colors.text} />
-              <FeedbackButton
-                accessibilityRole="button"
-                accessibilityLabel={`Lernpfad wechseln, aktuell ${pathTitle}`}
-                onPress={onChangePath}
-                style={({ pressed }) => [styles.switcher, pressed && styles.highlight]}
-              >
-                <Icon name="flag" color={colors.primary} />
-                <Text style={styles.label}>{pathTitle}</Text>
-                <Icon name="down" size={16} />
-              </FeedbackButton>
-            </View>
-            <Text accessibilityRole="header" style={styles.title}>{active.title}</Text>
-            {active.id !== 'home' && (
-              <Reveal style={{ gap: 16 }}>
-                <Preview tab={active.id} pathTitle={pathTitle} completed={completed} xp={xp} />
-              </Reveal>
-            )}
-            {(active.id === 'tasks' || active.id === 'trophy') && (
-              <Text style={[styles.note, styles.caption]}>Vorschau mit Beispieldaten</Text>
-            )}
-          </ScrollView>
-        </>
-      )}
-      <View style={[styles.footer, theme && choosingContinent && styles.hidden, theme && {
+        )}
+        {active.id === 'tasks' && (
+          <CoinFlight source={bonusIcon} target={balanceIcon} claimed={!!session.daily?.rewarded} art={theme.art} />
+        )}
+        {choosingContinent && (
+          <Reveal style={styles.path}>
+            <ContinentPicker theme={theme} continent={continent} completed={completed}
+              onSelect={onChangeContinent} onClose={closePicker} />
+          </Reveal>
+        )}
+      </View>
+      <View style={[styles.footer, choosingContinent && styles.hidden, {
         backgroundColor: theme.surface, borderColor: theme.divider, paddingBottom: bottom,
       }]}>
-        <View style={[styles.tabs, theme && styles.journeyTabs]} accessibilityRole="tablist">
+        <View style={styles.tabs} accessibilityRole="tablist">
           {tabs.map(tab => {
             const selected = tab.id === active.id;
             return (
@@ -178,26 +124,22 @@ export function HomeScreen({
                 key={tab.id}
                 accessibilityRole="tab"
                 accessibilityLabel={tab.title}
+                accessibilityHint={tab.id === 'tasks' && bonusReady ? 'Tagesbonus abholbereit' : undefined}
                 accessibilityState={{ selected }}
                 onPress={() => setActive(tab)}
-                style={({ pressed }) => [
-                  styles.tab, theme && styles.journeyTab, pressed && (theme ? styles.pressed : styles.highlight),
-                ]}
+                style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
               >
-                {theme ? (
-                  <>
-                    {selected && <View style={[styles.indicator, { backgroundColor: theme.accent }]} />}
-                    <JourneyIcon art={theme.art} name={tab.id} />
-                  </>
+                {selected && <View style={[styles.indicator, { backgroundColor: theme.accent }]} />}
+                {tab.id === 'tasks' && bonusReady && <View style={styles.bonusDot} />}
+                {tab.id === 'duel' || tab.id === 'shop' ? (
+                  <Icon name={tab.id} size={22} color={selected ? theme.accent : theme.muted} />
                 ) : (
-                  <View style={[styles.icon, selected && styles.highlight]}>
-                    <Icon name={tab.id} size={24} color={selected ? colors.primary : colors.muted} />
-                  </View>
+                  <JourneyIcon art={theme.art}
+                    name={tab.id === 'home' && !selected ? 'homeIdle' : tab.id === 'user' && selected ? 'profile' : tab.id}
+                    tintColor={selected && tab.id !== 'home' ? theme.accent : undefined} />
                 )}
                 {showLabels && (
-                  <Text style={theme
-                    ? [styles.journeyLabel, { color: selected ? theme.accent : theme.muted }]
-                    : [styles.tabLabel, selected && styles.selected]}>
+                  <Text style={[styles.journeyLabel, { color: selected ? theme.accent : theme.muted }]}>
                     {tab.id === 'tasks' ? 'Missionen' : tab.title}
                   </Text>
                 )}
@@ -218,43 +160,13 @@ const styles = StyleSheet.create({
   hidden: { display: 'none' },
   path: { flex: 1 },
   journey: { width: '100%', maxWidth: 480, alignSelf: 'center', flex: 1 },
-  journeyTabs: { maxWidth: 480, minHeight: 73, paddingVertical: 0 },
-  journeyTab: { justifyContent: 'flex-start', paddingTop: 14, gap: 7.5, paddingBottom: 13 },
+  tabs: { flexDirection: 'row', width: '100%', alignSelf: 'center', maxWidth: 480, minHeight: 73 },
+  tab: { flex: 1, alignItems: 'center', paddingTop: 14, gap: 7.5, paddingBottom: 13 },
   journeyLabel: { fontFamily: fonts.display, fontSize: 12, lineHeight: 15 },
   indicator: { position: 'absolute', top: -1, width: 50, height: 3, borderRadius: 1 },
+  bonusDot: { position: 'absolute', top: 11, left: '50%', marginLeft: 12, width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFD275' },
   pressed: { opacity: 0.7 },
-  page: { flex: 1, backgroundColor: colors.background },
-  content: {
-    width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20,
-    paddingTop: 12, paddingBottom: 24, gap: 16,
-  },
-  header: {
-    flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between',
-    alignItems: 'center', gap: 8,
-  },
-  switcher: {
-    flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 8,
-    borderRadius: 16, gap: 4, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.divider,
-  },
-  title: { color: colors.text, fontSize: 28, fontWeight: '700' },
-  heading: { color: colors.text, fontSize: 22, fontWeight: '600' },
-  label: { color: colors.text, fontSize: 17, fontWeight: '600', flexShrink: 1 },
-  note: { color: colors.muted, fontSize: 15 },
-  caption: { textAlign: 'center' },
-  card: {
-    borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1,
-    borderColor: colors.divider, padding: 16, gap: 12,
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
-  track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.primarySoft },
-  fill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
-  rank: { minHeight: 48, paddingHorizontal: 12, borderRadius: 12 },
-  highlight: { backgroundColor: colors.primarySoft },
-  grow: { flexGrow: 1 },
-  footer: { backgroundColor: colors.surface, borderTopWidth: 1, borderColor: colors.divider },
-  tabs: { flexDirection: 'row', width: '100%', maxWidth: 560, alignSelf: 'center', paddingVertical: 8 },
-  tab: { flex: 1, minHeight: 48, justifyContent: 'center', alignItems: 'center', gap: 4, borderRadius: 12 },
-  icon: { paddingVertical: 4, paddingHorizontal: 16, borderRadius: 16 },
-  tabLabel: { color: colors.muted, fontSize: 13, fontWeight: '600' },
-  selected: { color: colors.primary, fontWeight: '700' },
+  page: { flex: 1 },
+  caption: { textAlign: 'center', fontFamily: fonts.medium, fontSize: 14 },
+  footer: { borderTopWidth: 1 },
 });

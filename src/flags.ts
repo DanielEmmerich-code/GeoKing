@@ -493,6 +493,19 @@ function shuffleQuestions(group: CountryId[]) {
   return [...repeated, ...unique.filter(id => !repeated.includes(id)), ...repeated];
 }
 
+// Draw a pair from the same difficulty for each turn. No flag is shown twice.
+export function duelQuestions(pathId: PathId) {
+  const { sections } = paths[pathId];
+  const pools = sections.map(section => shuffled([...new Set(section.missions.flat())]));
+  const all = pools.flat();
+  const levels = pools[0].length >= 4 ? [0, 0, 1, 1, 2] : [0, 1, 1, 2, 2];
+  return [0, 1].flatMap(() => levels.map(level => {
+    const id = pools[level].pop()!;
+    const distractors = shuffled(all.filter(other => other !== id)).slice(0, 3);
+    return { id, options: shuffled([id, ...distractors]) };
+  }));
+}
+
 export function startMission(pathId: PathId, missionIndex: number) {
   const mission = paths[pathId].missions[missionIndex];
   if (!mission) throw new RangeError('Unknown mission');

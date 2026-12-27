@@ -8,13 +8,14 @@ import { FeedbackButton, FeedbackProvider, Reveal } from './src/Feedback';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthField } from './src/AuthField';
 import { Brand } from './src/Brand';
-import { fonts } from './src/journey/theme';
+import { fonts, pathTheme } from './src/journey/theme';
 import { HomeScreen } from './src/HomeScreen';
 import { QuizScreen } from './src/QuizScreen';
 import { TopicScreen, topics, type TopicId } from './src/TopicScreen';
 import { WelcomeScreen } from './src/WelcomeScreen';
 import { startMission, type PathId } from './src/flags';
 import { useSession } from './src/useSession';
+import { useBilling } from './src/shop/useBilling';
 import { localDay } from './src/progress';
 import { StatusPopup, type StatusKind } from './src/PlayerStatus';
 import { entryColors as colors } from './src/theme';
@@ -35,8 +36,10 @@ export default function App() {
 function EntryScreen() {
   const [screen, setScreen] = useState<Screen>('welcome');
   const authForm = screen === 'login' || screen === 'register';
-  const { session, dispatch, ready, storageError } = useSession(screen !== 'welcome' && !authForm);
   const [popup, setPopup] = useState<StatusKind | null>(null);
+  const signedIn = screen !== 'welcome' && !authForm;
+  const { session, dispatch, ready, storageError, grantPurchase } = useSession(signedIn, popup !== null);
+  const billing = useBilling(signedIn && ready && !storageError, grantPurchase);
   const [continent, setContinent] = useState<PathId>('europe');
   const insets = useSafeAreaInsets();
   const register = screen === 'register';
@@ -89,9 +92,11 @@ function EntryScreen() {
   }
   if (session.round || screen === 'journey') {
     const showHearts = () => setPopup('hearts');
-    const start = (index: number) => session.hearts
-      ? dispatch(startMission(continent, index))
-      : showHearts();
+    const start = (index: number, pathId = continent) => {
+      if (!session.hearts) return showHearts();
+      setContinent(pathId);
+      dispatch(startMission(pathId, index));
+    };
     return (
       <>
         {session.round ? (
@@ -99,6 +104,9 @@ function EntryScreen() {
             onHearts={showHearts} onStart={start} />
         ) : (
           <HomeScreen
+            billing={billing}
+            onShopAction={dispatch}
+            onClaimBonus={() => dispatch({ type: 'claimDailyBonus', day: localDay(new Date()) })}
             pathTitle={topics[topic].title}
             onChangePath={() => setScreen('start')}
             continent={continent}
@@ -109,7 +117,9 @@ function EntryScreen() {
             storageError={storageError}
           />
         )}
-        {popup && <StatusPopup kind={popup} session={session} onClose={() => setPopup(null)} />}
+        {popup && <StatusPopup kind={popup} session={session} theme={pathTheme(continent, 'dark')}
+          onUseHeart={storageError ? undefined : () => dispatch({ type: 'useHeart', now: Date.now() })}
+          onClose={() => setPopup(null)} />}
       </>
     );
   }
